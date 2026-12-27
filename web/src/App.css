@@ -8597,6 +8597,8 @@ table.task-table td.task-table-cell-trader {
   display: inline-flex;
   align-items: center;
   gap: 0.4rem;
+  width: 100%;
+  box-sizing: border-box;
   min-width: 0;
   max-width: 100%;
   padding: 0.26rem 0.55rem 0.26rem 0.4rem;
@@ -8634,6 +8636,7 @@ table.task-table td.task-table-cell-trader {
   line-height: 1.35;
   color: var(--text-muted);
   white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 .calc-perks-selected-item--positive {
@@ -8781,8 +8784,8 @@ table.task-table td.task-table-cell-trader {
 }
 
 .calc-perks-summary-footer {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 0.32rem;
   padding: 0.4rem 0.5rem 0.45rem;
   border-top: 1px solid color-mix(in srgb, var(--perk-accent, var(--border)) 25%, var(--border));
@@ -8934,6 +8937,10 @@ table.task-table td.task-table-cell-trader {
   }
 
   .calc-perks-summary {
+    grid-template-columns: 1fr;
+  }
+
+  .calc-perks-summary-footer {
     grid-template-columns: 1fr;
   }
 
