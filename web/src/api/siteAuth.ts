@@ -1,4 +1,5 @@
 export type SiteAuthKind = 'public' | 'private' | 'mv' | 'daily' | 'daily-mv' | 'legacy' | 'admin';
+export type WeeklyAudience = 'public' | 'mv';
 
 export function canRevealWeeklyCode(kind: SiteAuthKind | null | undefined): boolean {
   return kind === 'public' || kind === 'mv';
@@ -98,8 +99,9 @@ export async function verifySiteSession(
   }
 }
 
-export async function fetchDailyAccessCode(): Promise<
-  { ok: true; code: string; dayKey: string } | { ok: false; error: string }
+export async function fetchDailyAccessCode(audience?: WeeklyAudience): Promise<
+  | { ok: true; code: string; dayKey: string; audience?: WeeklyAudience }
+  | { ok: false; error: string }
 > {
   const token = getStoredSiteSession();
   if (!token) return { ok: false, error: 'unauthorized' };
@@ -108,16 +110,25 @@ export async function fetchDailyAccessCode(): Promise<
     const response = await fetch('/api/auth/daily-code', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ token }),
+      body: JSON.stringify({ token, ...(audience ? { audience } : {}) }),
     });
 
     if (response.status === 401) return { ok: false, error: 'unauthorized' };
     if (response.status === 403) return { ok: false, error: 'forbidden' };
     if (!response.ok) return { ok: false, error: 'unavailable' };
 
-    const data = (await response.json()) as { code?: string; dayKey?: string };
+    const data = (await response.json()) as {
+      code?: string;
+      dayKey?: string;
+      audience?: WeeklyAudience;
+    };
     if (!data.code || !data.dayKey) return { ok: false, error: 'unavailable' };
-    return { ok: true, code: data.code, dayKey: data.dayKey };
+    return {
+      ok: true,
+      code: data.code,
+      dayKey: data.dayKey,
+      ...(data.audience ? { audience: data.audience } : {}),
+    };
   } catch {
     return { ok: false, error: 'unavailable' };
   }

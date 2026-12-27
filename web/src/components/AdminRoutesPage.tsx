@@ -18,7 +18,7 @@ import { RouteMapsView } from './RouteMapsView';
 export function AdminRoutesPage() {
   const { lang, t } = useLanguage();
   const auth = useAdminAuth();
-  const fixed = useFixedRouteMaps('seasonal');
+  const fixed = useFixedRouteMaps('seasonal', { fresh: true });
   const mapExtracts = useMapExtracts(lang, 'seasonal');
   const [selectedMapKey, setSelectedMapKey] = useState<string | null>(null);
   const [selectedColor, setSelectedColor] = useState<string>(DEFAULT_ROUTE_POINT_COLOR);
@@ -27,6 +27,8 @@ export function AdminRoutesPage() {
   const [draftMarkerType, setDraftMarkerType] = useState<FixedMarkerType>(DEFAULT_FIXED_MARKER_TYPE);
   const [busy, setBusy] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
+  const [importingMarkers, setImportingMarkers] = useState(false);
+  const [importNotice, setImportNotice] = useState<string | null>(null);
 
   const token = auth.token;
   const fixedPoints = selectedMapKey ? fixed.getPoints(selectedMapKey) : [];
@@ -132,6 +134,30 @@ export function AdminRoutesPage() {
     }
   }, [fixed, t.adminLoginError, token]);
 
+  const handleImportTarkovDocs = useCallback(async () => {
+    if (!token) return;
+    setImportingMarkers(true);
+    setActionError(null);
+    setImportNotice(null);
+    try {
+      const res = await fetch('/api/fixed-routes?action=import-tarkovdocs', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (!res.ok) {
+        const data = (await res.json().catch(() => null)) as { error?: string } | null;
+        throw new Error(data?.error || `HTTP ${res.status}`);
+      }
+      const data = (await res.json()) as { count?: number; added?: number };
+      await fixed.reload();
+      setImportNotice(t.adminRoutesMarkersImported(data.added ?? data.count ?? 0));
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : t.adminLoginError);
+    } finally {
+      setImportingMarkers(false);
+    }
+  }, [fixed, t.adminLoginError, t.adminRoutesMarkersImported, token]);
+
   const handleDraftImageFile = useCallback(async (file: File | null) => {
     if (!file) {
       setDraftImageUrl(null);
@@ -195,8 +221,31 @@ export function AdminRoutesPage() {
         navReports={t.adminReportsNav}
         logoutLabel={t.adminLogout}
         onLogout={handleLogout}
+        actions={(
+          <button
+            type="button"
+            className="admin-tool-btn admin-tool-btn--primary"
+            onClick={() => { void handleImportTarkovDocs(); }}
+            disabled={importingMarkers || busy}
+          >
+            <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden>
+              <path
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.6"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                d="M13.5 8a5.5 5.5 0 1 1-1.6-3.9M13.5 2.5v3h-3"
+              />
+            </svg>
+            <span>
+              {importingMarkers ? t.adminRoutesImportingMarkers : t.adminRoutesImportMarkers}
+            </span>
+          </button>
+        )}
       />
       {actionError && <p className="admin-action-error">{actionError}</p>}
+      {importNotice && <p className="admin-action-notice">{importNotice}</p>}
       <div className="admin-routes-body">
         <RouteMapsView
           mode="admin"

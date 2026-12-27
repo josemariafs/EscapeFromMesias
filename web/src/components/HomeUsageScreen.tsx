@@ -1,9 +1,10 @@
 import { useState } from 'react';
+import type { WeeklyAudience } from '../api/siteAuth';
 import type { Translations } from '../i18n/translations';
 import { DailyCodeModal } from './DailyCodeModal';
 import { VersionNewsCrt } from './VersionNewsCrt';
 
-export type HomeUsageChoice = 'pvp' | 'seasonal' | 'routes';
+export type HomeUsageChoice = 'pvp' | 'seasonal' | 'routes' | 'perks';
 
 interface HomeUsageScreenProps {
   t: Translations;
@@ -63,6 +64,27 @@ function IconPvp() {
   );
 }
 
+function IconPerks() {
+  return (
+    <svg className="home-usage-card-icon" viewBox="0 0 64 64" aria-hidden>
+      <defs>
+        <radialGradient id="home-icon-perks-metal" cx="35%" cy="30%" r="70%">
+          <stop offset="0%" stopColor="#d4dadd" />
+          <stop offset="45%" stopColor="#808a90" />
+          <stop offset="100%" stopColor="#3a4348" />
+        </radialGradient>
+      </defs>
+      <circle cx="32" cy="32" r="30" fill="url(#home-icon-perks-metal)" stroke="#1a2226" strokeWidth="2" />
+      <circle cx="32" cy="32" r="22" fill="#182026" stroke="#7e8a92" strokeWidth="1.5" />
+      <path d="M32 17v30M20 32h24" fill="none" stroke="#59656d" strokeWidth="1.5" strokeLinecap="round" opacity="0.65" />
+      <circle cx="21.5" cy="32" r="7.5" fill="#93b85a" stroke="#132015" strokeWidth="1.3" />
+      <path d="M18 32h7M21.5 28.5v7" fill="none" stroke="#16210f" strokeWidth="2" strokeLinecap="round" />
+      <circle cx="42.5" cy="32" r="7.5" fill="#cf6b4d" stroke="#24110c" strokeWidth="1.3" />
+      <path d="M39 32h7" fill="none" stroke="#2a120c" strokeWidth="2" strokeLinecap="round" />
+    </svg>
+  );
+}
+
 function IconAdmin() {
   return (
     <svg className="home-usage-card-icon" viewBox="0 0 64 64" aria-hidden>
@@ -98,7 +120,17 @@ export function HomeUsageScreen({
   logoSrc = '/logo.png',
 }: HomeUsageScreenProps) {
   const [dailyOpen, setDailyOpen] = useState(false);
+  const [dailyAudience, setDailyAudience] = useState<WeeklyAudience | null>(null);
   const isGorditosLogo = logoSrc.includes('gorditos');
+
+  const openDailyCode = (audience: WeeklyAudience | null = null) => {
+    setDailyAudience(audience);
+    setDailyOpen(true);
+  };
+  const closeDailyCode = () => {
+    setDailyOpen(false);
+    setDailyAudience(null);
+  };
 
   return (
     <div className="home-usage">
@@ -151,7 +183,7 @@ export function HomeUsageScreen({
         >
           <img
             className="home-usage-card-icon home-usage-card-icon--seasonal"
-            src="/brand/pvp-seasonal-icon.png"
+            src="/brand/untar-control-season-icon.png"
             alt=""
             draggable={false}
           />
@@ -160,6 +192,20 @@ export function HomeUsageScreen({
             <span className="home-usage-card-tag">{t.homeCardTagSeasonal}</span>
           </span>
           <span className="home-usage-card-info" aria-hidden>i</span>
+        </button>
+
+        <button
+          type="button"
+          className="home-usage-card home-usage-card--perks"
+          role="listitem"
+          title={t.homePerksHint}
+          onClick={() => onChoose('perks')}
+        >
+          <IconPerks />
+          <span className="home-usage-card-text">
+            <strong className="home-usage-card-title">{t.homeCardPerks}</strong>
+            <span className="home-usage-card-tag">{t.homeCardTagPerks}</span>
+          </span>
         </button>
 
         {canAccessAdmin ? (
@@ -178,19 +224,40 @@ export function HomeUsageScreen({
         ) : null}
       </div>
 
-      {canRevealDailyCode && (
+      {canAccessAdmin ? (
+        <div className="home-admin-weekly-codes">
+          <button
+            type="button"
+            className="home-daily-code-btn"
+            onClick={() => openDailyCode('public')}
+          >
+            {t.homeAdminCodePublic}
+          </button>
+          <button
+            type="button"
+            className="home-daily-code-btn"
+            onClick={() => openDailyCode('mv')}
+          >
+            {t.homeAdminCodeMv}
+          </button>
+        </div>
+      ) : canRevealDailyCode ? (
         <button
           type="button"
           className="home-daily-code-btn"
-          onClick={() => setDailyOpen(true)}
+          onClick={() => openDailyCode(null)}
         >
           Weekly access code
         </button>
-      )}
+      ) : null}
 
       <VersionNewsCrt t={t} />
 
-      <DailyCodeModal open={dailyOpen} onClose={() => setDailyOpen(false)} />
+      <DailyCodeModal
+        open={dailyOpen}
+        audience={dailyAudience}
+        onClose={closeDailyCode}
+      />
     </div>
   );
 }

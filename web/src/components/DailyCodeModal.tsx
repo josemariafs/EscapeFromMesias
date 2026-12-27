@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
-import { fetchDailyAccessCode } from '../api/siteAuth';
+import { fetchDailyAccessCode, type WeeklyAudience } from '../api/siteAuth';
 
 interface DailyCodeModalProps {
   open: boolean;
+  audience?: WeeklyAudience | null;
   onClose: () => void;
 }
 
-export function DailyCodeModal({ open, onClose }: DailyCodeModalProps) {
+export function DailyCodeModal({ open, audience = null, onClose }: DailyCodeModalProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [code, setCode] = useState<string | null>(null);
   const [dayKey, setDayKey] = useState<string | null>(null);
@@ -22,7 +23,7 @@ export function DailyCodeModal({ open, onClose }: DailyCodeModalProps) {
     setCode(null);
 
     void (async () => {
-      const result = await fetchDailyAccessCode();
+      const result = await fetchDailyAccessCode(audience ?? undefined);
       if (cancelled) return;
       setLoading(false);
       if (!result.ok) {
@@ -36,7 +37,7 @@ export function DailyCodeModal({ open, onClose }: DailyCodeModalProps) {
     return () => {
       cancelled = true;
     };
-  }, [open]);
+  }, [open, audience]);
 
   useEffect(() => {
     if (!open) return;
@@ -102,7 +103,9 @@ export function DailyCodeModal({ open, onClose }: DailyCodeModalProps) {
         <div className="tv-login-glow" aria-hidden />
 
         <div className="tv-modal-panel">
-          <p className="tv-login-eyebrow">CH-04 // WEEKLY KEY</p>
+          <p className="tv-login-eyebrow">
+            CH-04 // WEEKLY KEY{audience ? ` · ${audience.toUpperCase()}` : ''}
+          </p>
           <h2 id="daily-code-title" className="tv-login-title">
             THIS WEEK'S ACCESS CODE
           </h2>

@@ -9,11 +9,11 @@ import {
   clampPct,
   ensureSchema,
   getDb,
-  kbReportRowToDto,
   newFixedPointId,
-  newKbReportId,
+  newUcReportId,
   rowToDto,
-  type KbDocumentReportRow,
+  ucReportRowToDto,
+  type UcDocumentReportRow,
 } from '../_lib/db.js';
 import {
   DEFAULT_ROUTE_ENVIRONMENT,
@@ -30,15 +30,18 @@ interface CreateBody {
   left?: number;
   top?: number;
   label?: string | null;
+  description?: string | null;
   imageUrl?: string | null;
 }
 
 interface ReviewBody {
   id?: string;
   action?: string;
+  left?: number;
+  top?: number;
 }
 
-const KB_FIXED_COLOR = '#e6a817';
+const UC_FIXED_COLOR = '#2f9bff';
 
 async function handleReview(req: VercelRequest, res: VercelResponse): Promise<void> {
   if (!isAuthorized(req)) {
@@ -56,21 +59,21 @@ async function handleReview(req: VercelRequest, res: VercelResponse): Promise<vo
     res.status(400).json({ error: 'Missing report id' });
     return;
   }
-  if (action !== 'accept' && action !== 'reject') {
+  if (action !== 'accept' && action !== 'reject' && action !== 'update') {
     applyCors(res);
-    res.status(400).json({ error: 'action must be accept or reject' });
+    res.status(400).json({ error: 'action must be accept, reject or update' });
     return;
   }
 
   const existing = await db.execute({
-    sql: `SELECT id, map_key, environment, left_pct, top_pct, label, image_url,
+    sql: `SELECT id, map_key, environment, left_pct, top_pct, label, description, image_url,
                  status, submitted_by, created_at, updated_at, reviewed_at, fixed_point_id
-          FROM kb_document_reports
+          FROM uc_document_reports
           WHERE id = ?
           LIMIT 1`,
     args: [id],
   });
-  const row = existing.rows[0] as unknown as KbDocumentReportRow | undefined;
+  const row = existing.rows[0] as unknown as UcDocumentReportRow | undefined;
   if (!row) {
     applyCors(res);
     res.status(404).json({ error: 'Report not found' });
@@ -84,16 +87,44 @@ async function handleReview(req: VercelRequest, res: VercelResponse): Promise<vo
 
   const now = new Date().toISOString();
 
+  if (action === 'update') {
+    const left = typeof body.left === 'number' ? body.left : Number.NaN;
+    const top = typeof body.top === 'number' ? body.top : Number.NaN;
+    if (!Number.isFinite(left) || !Number.isFinite(top)) {
+      applyCors(res);
+      res.status(400).json({ error: 'left and top must be numbers' });
+      return;
+    }
+    const leftPct = clampPct(left);
+    const topPct = clampPct(top);
+    await db.execute({
+      sql: `UPDATE uc_document_reports
+            SET left_pct = ?, top_pct = ?, updated_at = ?
+            WHERE id = ?`,
+      args: [leftPct, topPct, now, id],
+    });
+    applyCors(res);
+    res.status(200).json({
+      report: ucReportRowToDto({
+        ...row,
+        left_pct: leftPct,
+        top_pct: topPct,
+        updated_at: now,
+      }),
+    });
+    return;
+  }
+
   if (action === 'reject') {
     await db.execute({
-      sql: `UPDATE kb_document_reports
+      sql: `UPDATE uc_document_reports
             SET status = 'rejected', updated_at = ?, reviewed_at = ?
             WHERE id = ?`,
       args: [now, now, id],
     });
     applyCors(res);
     res.status(200).json({
-      report: kbReportRowToDto({
+      report: ucReportRowToDto({
         ...row,
         status: 'rejected',
         updated_at: now,
@@ -108,23 +139,24 @@ async function handleReview(req: VercelRequest, res: VercelResponse): Promise<vo
     [
       {
         sql: `INSERT INTO fixed_route_points
-          (id, map_key, environment, left_pct, top_pct, color, label, image_url, marker_type, created_at, updated_at)
-          VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'kb-document', ?, ?)`,
+          (id, map_key, environment, left_pct, top_pct, color, label, description, image_url, marker_type, created_at, updated_at)
+          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'uc-document', ?, ?)`,
         args: [
           fixedId,
           row.map_key,
           row.environment,
           row.left_pct,
           row.top_pct,
-          KB_FIXED_COLOR,
+          UC_FIXED_COLOR,
           row.label,
+          row.description,
           row.image_url,
           now,
           now,
         ],
       },
       {
-        sql: `UPDATE kb_document_reports
+        sql: `UPDATE uc_document_reports
               SET status = 'accepted', updated_at = ?, reviewed_at = ?, fixed_point_id = ?
               WHERE id = ?`,
         args: [now, now, fixedId, id],
@@ -135,7 +167,7 @@ async function handleReview(req: VercelRequest, res: VercelResponse): Promise<vo
 
   applyCors(res);
   res.status(200).json({
-    report: kbReportRowToDto({
+    report: ucReportRowToDto({
       ...row,
       status: 'accepted',
       updated_at: now,
@@ -148,10 +180,11 @@ async function handleReview(req: VercelRequest, res: VercelResponse): Promise<vo
       environment: row.environment,
       left_pct: row.left_pct,
       top_pct: row.top_pct,
-      color: KB_FIXED_COLOR,
+      color: UC_FIXED_COLOR,
       label: row.label,
+      description: row.description,
       image_url: row.image_url,
-      marker_type: 'kb-document',
+      marker_type: 'uc-document',
       created_at: now,
       updated_at: now,
     }),
@@ -181,16 +214,16 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
           : 'pending';
 
       const result = await db.execute({
-        sql: `SELECT id, map_key, environment, left_pct, top_pct, label, image_url,
+        sql: `SELECT id, map_key, environment, left_pct, top_pct, label, description, image_url,
                      status, submitted_by, created_at, updated_at, reviewed_at, fixed_point_id
-              FROM kb_document_reports
+              FROM uc_document_reports
               WHERE status = ?
               ORDER BY created_at DESC
               LIMIT 200`,
         args: [status],
       });
       const reports = result.rows.map((row) =>
-        kbReportRowToDto(row as unknown as KbDocumentReportRow),
+        ucReportRowToDto(row as unknown as UcDocumentReportRow),
       );
       applyCors(res);
       res.status(200).json({ reports, status });
@@ -231,6 +264,10 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         typeof body.label === 'string' && body.label.trim()
           ? body.label.trim().slice(0, 80)
           : null;
+      const description =
+        typeof body.description === 'string' && body.description.trim()
+          ? body.description.trim().slice(0, 2000)
+          : null;
       const imageParsed = normalizeImageUrl(body.imageUrl);
       if (imageParsed.ok === false) {
         applyCors(res);
@@ -253,17 +290,17 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         return;
       }
 
-      const id = newKbReportId();
+      const id = newUcReportId();
       const now = new Date().toISOString();
       const leftPct = clampPct(left);
       const topPct = clampPct(top);
       const environment = envParsed.value;
 
       await db.execute({
-        sql: `INSERT INTO kb_document_reports
-          (id, map_key, environment, left_pct, top_pct, label, image_url, status,
+        sql: `INSERT INTO uc_document_reports
+          (id, map_key, environment, left_pct, top_pct, label, description, image_url, status,
            submitted_by, created_at, updated_at, reviewed_at, fixed_point_id)
-          VALUES (?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?, ?, NULL, NULL)`,
+          VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?, ?, NULL, NULL)`,
         args: [
           id,
           mapKey,
@@ -271,6 +308,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
           leftPct,
           topPct,
           label,
+          description,
           imageParsed.value,
           session.kind,
           now,
@@ -280,13 +318,14 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
       applyCors(res);
       res.status(201).json({
-        report: kbReportRowToDto({
+        report: ucReportRowToDto({
           id,
           map_key: mapKey,
           environment,
           left_pct: leftPct,
           top_pct: topPct,
           label,
+          description,
           image_url: imageParsed.value,
           status: 'pending',
           submitted_by: session.kind,

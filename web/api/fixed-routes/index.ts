@@ -20,6 +20,7 @@ import {
   isLabellessMarkerType,
   normalizeMarkerType,
 } from '../_lib/markers.js';
+import { importTarkovDocsMarkers } from '../_lib/tarkovdocsImport.js';
 
 interface CreateBody {
   mapKey?: string;
@@ -28,6 +29,7 @@ interface CreateBody {
   top?: number;
   color?: string;
   label?: string | null;
+  description?: string | null;
   imageUrl?: string | null;
   markerType?: string | null;
 }
@@ -66,13 +68,15 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         }
         const result = await db.execute({
           sql: wantAll
-            ? `SELECT id, map_key, environment, left_pct, top_pct, color, label, image_url, marker_type, created_at, updated_at
+            ? `SELECT id, map_key, environment, left_pct, top_pct, color, label, description, image_url, marker_type, created_at, updated_at
                FROM fixed_route_points
                WHERE map_key = ?
+                 AND (marker_type IS NULL OR marker_type NOT IN ('kb', 'kb-document', 'kb-underground'))
                ORDER BY created_at ASC`
-            : `SELECT id, map_key, environment, left_pct, top_pct, color, label, image_url, marker_type, created_at, updated_at
+            : `SELECT id, map_key, environment, left_pct, top_pct, color, label, description, image_url, marker_type, created_at, updated_at
                FROM fixed_route_points
                WHERE environment = ? AND map_key = ?
+                 AND (marker_type IS NULL OR marker_type NOT IN ('kb', 'kb-document', 'kb-underground'))
                ORDER BY created_at ASC`,
           args: wantAll ? [mapKey] : [envParsed.value, mapKey],
         });
@@ -89,16 +93,18 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
       const result = await db.execute({
         sql: wantAll
-          ? `SELECT id, map_key, environment, left_pct, top_pct, color, label,
+          ? `SELECT id, map_key, environment, left_pct, top_pct, color, label, description,
                     CASE WHEN image_url IS NOT NULL AND length(image_url) > 0 THEN 1 ELSE 0 END AS has_image,
                     marker_type, created_at, updated_at
              FROM fixed_route_points
+             WHERE marker_type IS NULL OR marker_type NOT IN ('kb', 'kb-document', 'kb-underground')
              ORDER BY map_key ASC, created_at ASC`
-          : `SELECT id, map_key, environment, left_pct, top_pct, color, label,
+          : `SELECT id, map_key, environment, left_pct, top_pct, color, label, description,
                     CASE WHEN image_url IS NOT NULL AND length(image_url) > 0 THEN 1 ELSE 0 END AS has_image,
                     marker_type, created_at, updated_at
              FROM fixed_route_points
              WHERE environment = ?
+               AND (marker_type IS NULL OR marker_type NOT IN ('kb', 'kb-document', 'kb-underground'))
              ORDER BY map_key ASC, created_at ASC`,
         args: wantAll ? [] : [envParsed.value],
       });
@@ -118,6 +124,14 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       if (!isAuthorized(req)) {
         applyCors(res);
         res.status(401).json(unauthorizedBody());
+        return;
+      }
+
+      const action = Array.isArray(req.query.action) ? req.query.action[0] : req.query.action;
+      if (action === 'import-tarkovdocs') {
+        const result = await importTarkovDocsMarkers();
+        applyCors(res);
+        res.status(200).json({ ok: true, ...result });
         return;
       }
 
@@ -146,6 +160,10 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
           : typeof body.label === 'string' && body.label.trim()
             ? body.label.trim().slice(0, 80)
             : null;
+      const description =
+        typeof body.description === 'string' && body.description.trim()
+          ? body.description.trim().slice(0, 2000)
+          : null;
       const imageParsed = normalizeImageUrl(body.imageUrl);
       if (imageParsed.ok === false) {
         applyCors(res);
@@ -177,9 +195,9 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
       await db.execute({
         sql: `INSERT INTO fixed_route_points
-          (id, map_key, environment, left_pct, top_pct, color, label, image_url, marker_type, created_at, updated_at)
-          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-        args: [id, mapKey, environment, leftPct, topPct, color, label, imageUrl, markerType, now, now],
+          (id, map_key, environment, left_pct, top_pct, color, label, description, image_url, marker_type, created_at, updated_at)
+          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        args: [id, mapKey, environment, leftPct, topPct, color, label, description, imageUrl, markerType, now, now],
       });
 
       applyCors(res);
@@ -192,6 +210,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
           top_pct: topPct,
           color,
           label,
+          description,
           image_url: imageUrl,
           marker_type: markerType,
           created_at: now,

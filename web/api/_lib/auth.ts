@@ -3,6 +3,7 @@ import type { VercelRequest } from '@vercel/node';
 import { resolveSiteSession } from './siteAccess.js';
 
 export {
+  canRevealWeeklyAudience,
   canRevealWeeklyCode,
   createSiteSessionToken,
   getDailyAccessCode,
@@ -11,6 +12,7 @@ export {
   getSpanishAuthWeekKey,
   getWeeklyAccessCode,
   hasSiteAccessPasswords,
+  isWeeklyAudience,
   isValidSiteSessionToken,
   resolveSiteLogin,
   resolveSiteSession,

@@ -650,7 +650,7 @@ body {
   width: auto;
   height: 100%;
   max-height: calc(var(--header-height) - 0.9rem);
-  max-width: min(14rem, 22vw);
+  max-width: min(18rem, 28vw);
   object-fit: contain;
   object-position: left center;
   flex-shrink: 0;
@@ -1004,6 +1004,7 @@ body {
   flex-direction: column;
   align-items: center;
   justify-content: center;
+  justify-content: safe center;
   gap: 1.5rem;
   width: 100%;
   height: 100%;
@@ -1017,21 +1018,29 @@ body {
 }
 
 .home-usage-hero {
+  flex: 0 1 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   text-align: center;
-  max-width: min(48rem, 92vw);
   width: 100%;
+  max-width: min(48rem, 92vw);
+  min-height: 5rem;
+  padding-bottom: 1.15rem;
+  box-sizing: border-box;
 }
 
 .home-usage-logo {
   display: block;
-  width: min(48rem, 92vw);
+  width: auto;
   height: auto;
-  margin: 0 auto 1.15rem;
+  max-width: min(48rem, 92vw);
+  max-height: 100%;
   object-fit: contain;
 }
 
 .home-usage-logo--gorditos {
-  width: min(28rem, 78vw);
+  max-width: min(28rem, 78vw);
   background: transparent;
 }
 
@@ -1051,9 +1060,10 @@ body {
 }
 
 .home-usage-strip {
+  flex: 0 0 auto;
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  width: min(56rem, 100%);
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  width: min(68rem, 100%);
   border: 1px solid #2a2a2c;
   background:
     linear-gradient(180deg, rgba(28, 28, 30, 0.95) 0%, rgba(10, 10, 12, 0.98) 100%);
@@ -1064,8 +1074,8 @@ body {
 }
 
 .home-usage-strip--with-admin {
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  width: min(72rem, 100%);
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  width: min(86rem, 100%);
 }
 
 a.home-usage-card {
@@ -1164,8 +1174,17 @@ a.home-usage-card {
   line-height: 1;
 }
 
+.home-admin-weekly-codes {
+  flex: 0 0 auto;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.6rem;
+}
+
 .home-daily-code-btn {
   appearance: none;
+  flex: 0 0 auto;
   margin-top: 0.15rem;
   padding: 0.7rem 1.35rem;
   border: 1px solid #3a3a3c;
@@ -1194,7 +1213,7 @@ a.home-usage-card {
 
 /* Ã¢ÂÂÃ¢ÂÂ Version news CRT panel (home) Ã¢ÂÂÃ¢ÂÂ */
 .version-news-crt {
-  flex: 0 1 auto;
+  flex: 0 0 auto;
   display: flex;
   width: min(72rem, 100%);
   min-height: clamp(8.5rem, 24vh, 15rem);
@@ -1428,6 +1447,32 @@ a.home-usage-card {
 
   .version-news-crt-body {
     max-height: 10rem;
+  }
+}
+
+@media (max-height: 700px) {
+  .home-usage {
+    gap: 0.85rem;
+    padding: 0.9rem clamp(1rem, 3vw, 1.75rem);
+  }
+
+  .home-usage-hero {
+    min-height: 3.5rem;
+    padding-bottom: 0.5rem;
+  }
+
+  .home-usage-card {
+    min-height: 4.5rem;
+    padding: 0.7rem 1rem;
+  }
+
+  .version-news-crt {
+    min-height: 8rem;
+    max-height: 11rem;
+  }
+
+  .version-news-crt-body {
+    max-height: min(14vh, 8rem);
   }
 }
 
@@ -5607,24 +5652,8 @@ table.task-table td.task-table-cell-trader {
   user-select: none;
 }
 
-.route-map-marker--question .route-map-marker-icon {
-  width: 1.7rem;
-}
-
 .route-map-marker--icon.route-map-marker--hovered .route-map-marker-icon {
   transform: scale(1.1);
-}
-
-.route-map-marker--kb.route-map-marker--hovered .route-map-marker-icon {
-  filter: drop-shadow(0 2px 6px rgba(0, 200, 255, 0.4));
-}
-
-.route-map-marker--kb-underground.route-map-marker--hovered .route-map-marker-icon {
-  filter: drop-shadow(0 2px 6px rgba(0, 200, 255, 0.55));
-}
-
-.route-map-marker--question.route-map-marker--hovered .route-map-marker-icon {
-  filter: drop-shadow(0 2px 6px rgba(240, 193, 74, 0.45));
 }
 
 .route-maps-marker-type {
@@ -5721,20 +5750,12 @@ table.task-table td.task-table-cell-trader {
   text-align: center;
 }
 
-.route-fixed-image-tooltip--document {
-  gap: 0.45rem;
-  padding: 0.55rem 0.55rem 0.45rem;
-  background: #000;
-  border-color: #222;
-}
-
-.route-fixed-image-tooltip--document .route-fixed-image-tooltip-label {
-  font-size: 1.05rem;
-  font-weight: 800;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: #fff;
-  line-height: 1.15;
+.route-fixed-image-tooltip-desc {
+  font-size: 0.72rem;
+  line-height: 1.35;
+  color: #c8cdd2;
+  white-space: pre-line;
+  text-align: center;
 }
 
 .route-point-image-modal-overlay {
@@ -5800,53 +5821,6 @@ table.task-table td.task-table-cell-trader {
 
 .route-point-image-modal-body img {
   display: block;
-  max-width: 100%;
-  max-height: 100%;
-  width: auto;
-  height: auto;
-  object-fit: contain;
-}
-
-.route-point-image-modal--document {
-  background: #000;
-  border-color: #222;
-}
-
-.route-point-image-modal--document .route-point-image-modal-header {
-  border-bottom-color: #222;
-  background: #000;
-}
-
-.route-point-image-modal--document .route-point-image-modal-header h3 {
-  color: #fff;
-  font-weight: 800;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-}
-
-.route-point-image-modal--document .route-point-image-modal-body {
-  flex-direction: column;
-  gap: 0.4rem;
-  background: #000;
-  padding: 0.4rem 0.45rem 0.5rem;
-}
-
-.route-point-image-modal-doc-title {
-  margin: 0;
-  width: 100%;
-  flex-shrink: 0;
-  text-align: center;
-  font-size: clamp(0.95rem, 1.8vw, 1.35rem);
-  font-weight: 800;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: #fff;
-  line-height: 1.1;
-}
-
-.route-point-image-modal--document .route-point-image-modal-body img {
-  flex: 1 1 auto;
-  min-height: 0;
   max-width: 100%;
   max-height: 100%;
   width: auto;
@@ -6202,6 +6176,16 @@ table.task-table td.task-table-cell-trader {
   background: linear-gradient(180deg, rgba(110, 196, 182, 0.22), rgba(110, 196, 182, 0.1));
   color: #b8ebe2;
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+
+.admin-action-notice {
+  margin: 0.35rem 1.1rem 0;
+  padding: 0.45rem 0.7rem;
+  border: 1px solid rgba(110, 196, 182, 0.35);
+  border-radius: 8px;
+  background: rgba(110, 196, 182, 0.1);
+  color: #b8ebe2;
+  font-size: 0.78rem;
 }
 
 .admin-tool-btn--primary:hover:not(:disabled) {
@@ -7924,22 +7908,172 @@ table.task-table td.task-table-cell-trader {
   margin-top: 0.25rem;
 }
 
+.season-start-modal {
+  width: min(36rem, 100%);
+}
 
-/* ÃÂÃÂ KB Document report modal + admin reports ÃÂÃÂ */
-.kb-report-modal {
+.season-start-modal-text {
+  margin: 0;
+  font-size: 0.92rem;
+  line-height: 1.55;
+  color: var(--text);
+}
+
+.season-start-modal-paths {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+.season-start-modal-path {
+  display: flex;
+  flex-direction: column;
+  gap: 0.22rem;
+  padding: 0.6rem 0.7rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: rgba(0, 0, 0, 0.24);
+}
+
+.season-start-modal-path-label {
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.season-start-modal-path code {
+  font-family: "IBM Plex Mono", "Cascadia Mono", "Consolas", "Courier New", monospace;
+  font-size: 0.78rem;
+  line-height: 1.4;
+  color: #d8e6e4;
+  word-break: break-word;
+}
+
+.season-start-modal-path small {
+  font-size: 0.68rem;
+  color: var(--text-muted);
+}
+
+.season-start-modal-actions {
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.65rem 0.9rem;
+}
+
+.season-start-modal-remember {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.76rem;
+  color: var(--text-muted);
+  cursor: pointer;
+  user-select: none;
+}
+
+.season-start-modal-remember input {
+  width: 0.95rem;
+  height: 0.95rem;
+  margin: 0;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+
+/* Documento UC: tooltip y modal de imagen */
+.route-fixed-image-tooltip--document {
+  gap: 0.45rem;
+  padding: 0.55rem 0.55rem 0.45rem;
+  background: #000;
+  border-color: #222;
+}
+
+.route-fixed-image-tooltip--document .route-fixed-image-tooltip-label {
+  font-size: 1.05rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #fff;
+  line-height: 1.15;
+}
+
+.route-point-image-modal--document {
+  background: #000;
+  border-color: #222;
+}
+
+.route-point-image-modal--document .route-point-image-modal-header {
+  border-bottom-color: #222;
+  background: #000;
+}
+
+.route-point-image-modal--document .route-point-image-modal-header h3 {
+  color: #fff;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.route-point-image-modal--document .route-point-image-modal-body {
+  flex-direction: column;
+  gap: 0.4rem;
+  background: #000;
+  padding: 0.4rem 0.45rem 0.5rem;
+}
+
+.route-point-image-modal-doc-title {
+  margin: 0;
+  width: 100%;
+  flex-shrink: 0;
+  text-align: center;
+  font-size: clamp(0.95rem, 1.8vw, 1.35rem);
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #fff;
+  line-height: 1.1;
+}
+
+.route-point-image-modal-doc-desc {
+  margin: 0;
+  width: 100%;
+  flex-shrink: 0;
+  text-align: center;
+  font-size: 0.8rem;
+  line-height: 1.4;
+  color: #c8cdd2;
+  white-space: pre-line;
+}
+
+.route-point-image-modal--document .route-point-image-modal-body img {
+  flex: 1 1 auto;
+  min-height: 0;
+  max-width: 100%;
+  max-height: 100%;
+  width: auto;
+  height: auto;
+  object-fit: contain;
+}
+
+.route-map-marker--uc.route-map-marker--hovered .route-map-marker-icon {
+  filter: drop-shadow(0 2px 6px rgba(47, 155, 255, 0.6));
+}
+
+/* Reporte de documento UC + admin reports */
+.uc-report-modal {
   width: min(92vw, 1180px);
   max-height: min(94vh, 980px);
 }
 
-.kb-report-form {
+.uc-report-form {
   display: flex;
   flex-direction: column;
   gap: 0.75rem;
   overflow-y: auto;
 }
 
-.kb-report-top-row,
-.kb-report-bottom-row {
+.uc-report-top-row,
+.uc-report-bottom-row {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 0.75rem;
@@ -7947,47 +8081,47 @@ table.task-table td.task-table-cell-trader {
 }
 
 @media (max-width: 720px) {
-  .kb-report-top-row,
-  .kb-report-bottom-row {
+  .uc-report-top-row,
+  .uc-report-bottom-row {
     grid-template-columns: 1fr;
   }
 }
 
-.kb-report-hint {
+.uc-report-hint {
   margin: 0;
   font-size: 0.82rem;
   color: var(--text-muted);
   line-height: 1.4;
 }
 
-.kb-report-fieldset {
+.uc-report-fieldset {
   margin: 0;
   padding: 0;
   border: 0;
 }
 
-.kb-report-fieldset legend {
+.uc-report-fieldset legend {
   margin-bottom: 0.35rem;
   font-size: 0.78rem;
   font-weight: 650;
   color: var(--text-muted);
 }
 
-.kb-report-field {
+.uc-report-field {
   display: flex;
   flex-direction: column;
   gap: 0.3rem;
   font-size: 0.82rem;
 }
 
-.kb-report-field-label {
+.uc-report-field-label {
   font-size: 0.78rem;
   font-weight: 650;
   color: var(--text-muted);
 }
 
-.kb-report-field select,
-.kb-report-field input[type='text'] {
+.uc-report-field select,
+.uc-report-field input[type='text'] {
   width: 100%;
   padding: 0.45rem 0.55rem;
   border-radius: var(--radius);
@@ -7997,13 +8131,13 @@ table.task-table td.task-table-cell-trader {
   font: inherit;
 }
 
-.kb-report-map-block {
+.uc-report-map-block {
   display: flex;
   flex-direction: column;
   gap: 0.35rem;
 }
 
-.kb-report-map-area {
+.uc-report-map-area {
   position: relative;
   width: 100%;
   height: min(52vh, 520px);
@@ -8018,21 +8152,21 @@ table.task-table td.task-table-cell-trader {
   touch-action: none;
 }
 
-.kb-report-map-area.is-zoomed {
+.uc-report-map-area.is-zoomed {
   cursor: grab;
 }
 
-.kb-report-map-area.is-panning {
+.uc-report-map-area.is-panning {
   cursor: grabbing;
 }
 
-.kb-report-map-wrap {
+.uc-report-map-wrap {
   position: relative;
   line-height: 0;
   flex-shrink: 0;
 }
 
-.kb-report-map-image {
+.uc-report-map-image {
   display: block;
   width: 100%;
   height: 100%;
@@ -8041,7 +8175,7 @@ table.task-table td.task-table-cell-trader {
   pointer-events: none;
 }
 
-.kb-report-map-pin {
+.uc-report-map-pin {
   position: absolute;
   transform: translate(-50%, -100%);
   width: 28px;
@@ -8050,26 +8184,26 @@ table.task-table td.task-table-cell-trader {
   z-index: 2;
 }
 
-.kb-report-map-pin img {
+.uc-report-map-pin img {
   width: 100%;
   height: 100%;
   object-fit: contain;
   filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.65));
 }
 
-.kb-report-image-block {
+.uc-report-image-block {
   display: flex;
   flex-direction: column;
   gap: 0.4rem;
 }
 
-.kb-report-image-actions {
+.uc-report-image-actions {
   display: flex;
   gap: 0.4rem;
   flex-wrap: wrap;
 }
 
-.kb-report-image-preview {
+.uc-report-image-preview {
   width: min(100%, 280px);
   max-height: 180px;
   object-fit: contain;
@@ -8198,8 +8332,31 @@ table.task-table td.task-table-cell-trader {
 .admin-reports-image img {
   display: block;
   width: 100%;
-  height: 100%;
   object-fit: contain;
+}
+
+.admin-reports-map {
+  align-self: start;
+}
+
+.admin-reports-map img {
+  height: auto;
+}
+
+.admin-reports-image img {
+  height: 100%;
+}
+
+.admin-reports-description {
+  margin: 0 0 0.75rem;
+  padding: 0.6rem 0.7rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: rgba(0, 0, 0, 0.24);
+  font-size: 0.82rem;
+  line-height: 1.45;
+  color: var(--text);
+  white-space: pre-line;
 }
 
 .admin-reports-map-pin {
@@ -8208,6 +8365,16 @@ table.task-table td.task-table-cell-trader {
   width: 30px;
   height: 30px;
   pointer-events: none;
+}
+
+.admin-reports-map-pin.is-draggable {
+  pointer-events: auto;
+  cursor: grab;
+  touch-action: none;
+}
+
+.admin-reports-map-pin.is-dragging {
+  cursor: grabbing;
 }
 
 .admin-reports-map-pin img {
@@ -8220,6 +8387,528 @@ table.task-table td.task-table-cell-trader {
 @media (max-width: 900px) {
   .admin-reports-page .admin-reports-body,
   .admin-reports-preview {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* --- Calc Perks (Untar Control ? Season 2) --- */
+.calc-perks-view {
+  --perks-neg: #cf6b4d;
+  --perks-pos: #93b85a;
+  --perks-gold: var(--accent, #e5e200);
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  max-height: calc(100dvh - var(--header-height) - var(--footer-height));
+  padding: 0 1.25rem 2rem;
+  background:
+    radial-gradient(ellipse 70% 40% at 50% 0%, rgba(255, 255, 255, 0.04), transparent 60%),
+    var(--bg, #0a0a0b);
+}
+
+.calc-perks-view > * {
+  max-width: 96rem;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+.calc-perks-head {
+  padding-top: 1rem;
+  margin-bottom: 0.85rem;
+}
+
+.calc-perks-eyebrow {
+  margin: 0 0 0.2rem;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.calc-perks-head h1 {
+  margin: 0 0 0.25rem;
+  font-size: clamp(1.4rem, 2.5vw, 2rem);
+  line-height: 1.1;
+  color: var(--text);
+}
+
+.calc-perks-hint {
+  margin: 0;
+  max-width: 85ch;
+  font-size: 0.86rem;
+  line-height: 1.45;
+  color: var(--text-muted);
+}
+
+.calc-perks-summary {
+  position: sticky;
+  top: 0;
+  z-index: 8;
+  display: grid;
+  grid-template-columns: minmax(0, 42fr) minmax(0, 42fr) minmax(0, 16fr);
+  gap: 0.45rem;
+  align-items: start;
+  margin: 0 auto 0.75rem;
+  padding: 0 0 0.4rem;
+  background: rgba(10, 10, 11, 0.94);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.calc-perks-summary-card {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: linear-gradient(180deg, rgba(28, 32, 38, 0.92), rgba(12, 14, 17, 0.96));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+}
+
+.calc-perks-summary-card-main {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.12rem 0.45rem;
+  min-width: 0;
+  padding: 0.34rem 0.65rem;
+}
+
+.calc-perks-summary-card--neg {
+  border-color: rgba(207, 107, 77, 0.35);
+}
+
+.calc-perks-summary-card--pos {
+  border-color: rgba(147, 184, 90, 0.35);
+}
+
+.calc-perks-summary-label {
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.calc-perks-summary-card strong {
+  font-size: clamp(1.05rem, 1.7vw, 1.3rem);
+  font-weight: 800;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.calc-perks-summary-card--neg strong {
+  color: var(--perks-neg);
+}
+
+.calc-perks-summary-card--pos strong {
+  color: var(--perks-pos);
+}
+
+.calc-perks-summary-card--total strong {
+  color: var(--perks-gold);
+}
+
+.calc-perks-summary-tail {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-width: 0;
+}
+
+.calc-perks-summary-tail .calc-perks-summary-card--total {
+  flex: 1 1 auto;
+  min-width: 0;
+  max-height: 3.25rem;
+  overflow: hidden;
+}
+
+.calc-perks-summary-card--total .calc-perks-summary-card-main {
+  flex: 1;
+  flex-wrap: nowrap;
+  align-items: center;
+  align-content: center;
+  gap: 0.3rem;
+  padding: 0.34rem 0.5rem;
+}
+
+.calc-perks-summary-card--total .calc-perks-summary-label,
+.calc-perks-summary-card--total small {
+  font-size: 0.58rem;
+}
+
+.calc-perks-summary-card--total.is-valid {
+  border-color: rgba(147, 184, 90, 0.55);
+}
+
+.calc-perks-summary-card--total.is-valid strong {
+  color: var(--perks-pos);
+}
+
+.calc-perks-summary-card--total.is-invalid {
+  border-color: rgba(207, 107, 77, 0.65);
+}
+
+.calc-perks-summary-card--total.is-invalid strong {
+  color: var(--perks-neg);
+}
+
+.calc-perks-summary-card small {
+  margin-left: auto;
+  font-size: 0.65rem;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.calc-perks-status {
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.calc-perks-clear {
+  align-self: center;
+  justify-self: center;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  padding: 0;
+}
+
+.calc-perks-clear-icon {
+  width: 1.05rem;
+  height: 1.05rem;
+}
+
+.calc-perks-clear:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.calc-perks-selected-item {
+  --perk-accent: var(--perks-neg);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-width: 0;
+  max-width: 100%;
+  padding: 0.26rem 0.55rem 0.26rem 0.4rem;
+  border: 1px solid var(--perk-accent);
+  border-radius: var(--radius);
+  background: linear-gradient(90deg, rgba(207, 107, 77, 0.18), rgba(207, 107, 77, 0.03));
+  box-shadow: inset 3px 0 0 var(--perk-accent);
+  cursor: default;
+}
+
+.calc-perks-selected-item--positive {
+  --perk-accent: var(--perks-pos);
+  background: linear-gradient(90deg, rgba(147, 184, 90, 0.16), rgba(147, 184, 90, 0.03));
+}
+
+.calc-perks-selected-item:focus-visible {
+  outline: 2px solid var(--perk-accent);
+  outline-offset: 1px;
+}
+
+.calc-perks-tooltip {
+  position: fixed;
+  z-index: 120;
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  width: max-content;
+  max-width: min(20rem, calc(100vw - 1.5rem));
+  padding: 0.5rem 0.65rem;
+  border: 1px solid var(--perk-accent);
+  border-radius: var(--radius);
+  background: rgba(12, 14, 17, 0.98);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55);
+  color: var(--text);
+  text-align: left;
+  transform: translate(-50%, -100%);
+  pointer-events: none;
+}
+
+.calc-perks-tooltip.is-below {
+  transform: translate(-50%, 0);
+}
+
+.calc-perks-tooltip-name {
+  font-size: 0.76rem;
+  font-weight: 750;
+  color: var(--perk-accent);
+}
+
+.calc-perks-tooltip-effect {
+  font-size: 0.72rem;
+  line-height: 1.35;
+  color: var(--text-secondary, #c8cdd2);
+}
+
+.calc-perks-selected-icon {
+  flex-shrink: 0;
+  width: 1.8rem;
+  height: 1.8rem;
+  object-fit: contain;
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.55));
+}
+
+.calc-perks-selected-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.72rem;
+  font-weight: 650;
+  color: var(--text);
+}
+
+.calc-perks-selected-points {
+  flex-shrink: 0;
+  font-size: 0.68rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  color: var(--perk-accent);
+  white-space: nowrap;
+}
+
+.calc-perks-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 1rem;
+  align-items: start;
+}
+
+.calc-perks-column {
+  --perk-accent: var(--perks-neg);
+  min-width: 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--bg-elevated);
+  overflow: hidden;
+}
+
+.calc-perks-column--positive {
+  --perk-accent: var(--perks-pos);
+}
+
+.calc-perks-col-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.6rem 0.8rem;
+  border-bottom: 1px solid var(--border);
+  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+}
+
+.calc-perks-column--negative .calc-perks-col-head {
+  background: linear-gradient(90deg, rgba(207, 107, 77, 0.2), rgba(207, 107, 77, 0.02));
+}
+
+.calc-perks-column--positive .calc-perks-col-head {
+  background: linear-gradient(90deg, rgba(147, 184, 90, 0.18), rgba(147, 184, 90, 0.02));
+}
+
+.calc-perks-col-head h2 {
+  margin: 0;
+  font-size: 0.94rem;
+  font-weight: 700;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+}
+
+.calc-perks-count {
+  flex-shrink: 0;
+  padding: 0.12rem 0.5rem;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.28);
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.calc-perks-col-hint {
+  margin: 0;
+  padding: 0.42rem 0.8rem 0.25rem;
+  font-size: 0.74rem;
+  color: var(--text-muted);
+}
+
+.calc-perks-cards {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  padding: 0.45rem 0.55rem 0.55rem;
+}
+
+.calc-perks-summary-footer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.32rem;
+  padding: 0.4rem 0.5rem 0.45rem;
+  border-top: 1px solid color-mix(in srgb, var(--perk-accent, var(--border)) 25%, var(--border));
+  border-radius: 0 0 calc(var(--radius) - 1px) calc(var(--radius) - 1px);
+  background:
+    linear-gradient(180deg, color-mix(in srgb, var(--perk-accent, transparent) 12%, transparent), transparent 75%),
+    rgba(0, 0, 0, 0.2);
+}
+
+.calc-perks-summary-card--neg .calc-perks-summary-footer {
+  --perk-accent: var(--perks-neg);
+}
+
+.calc-perks-summary-card--pos .calc-perks-summary-footer {
+  --perk-accent: var(--perks-pos);
+}
+
+.calc-perk-card {
+  appearance: none;
+  display: grid;
+  grid-template-columns: 3rem minmax(0, 1fr);
+  gap: 0.65rem;
+  align-items: start;
+  width: 100%;
+  padding: 0.55rem 0.6rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg-card);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s;
+}
+
+.calc-perk-card:hover {
+  border-color: var(--perk-accent);
+  background: var(--bg-hover);
+}
+
+.calc-perk-card:focus-visible {
+  outline: 2px solid var(--perk-accent);
+  outline-offset: 1px;
+}
+
+.calc-perk-card.is-selected {
+  border-color: var(--perk-accent);
+  box-shadow: inset 3px 0 0 var(--perk-accent);
+}
+
+.calc-perk-card--negative.is-selected {
+  background: linear-gradient(90deg, rgba(207, 107, 77, 0.18), rgba(207, 107, 77, 0.03));
+}
+
+.calc-perk-card--positive.is-selected {
+  background: linear-gradient(90deg, rgba(147, 184, 90, 0.16), rgba(147, 184, 90, 0.03));
+}
+
+.calc-perk-icon {
+  display: block;
+  width: 3rem;
+  height: 3rem;
+  object-fit: contain;
+  opacity: 0.88;
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.55));
+}
+
+.calc-perk-card.is-selected .calc-perk-icon {
+  opacity: 1;
+}
+
+.calc-perk-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.18rem;
+  min-width: 0;
+}
+
+.calc-perk-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.calc-perk-name {
+  font-size: 0.8rem;
+  font-weight: 750;
+  line-height: 1.22;
+  letter-spacing: 0.015em;
+  color: var(--text);
+}
+
+.calc-perk-points {
+  flex-shrink: 0;
+  padding: 0.08rem 0.4rem;
+  border: 1px solid var(--perk-accent);
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.25);
+  font-size: 0.69rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  color: var(--perk-accent);
+}
+
+.calc-perk-effects {
+  display: flex;
+  flex-direction: column;
+  gap: 0.12rem;
+}
+
+.calc-perk-effect {
+  position: relative;
+  padding-left: 0.7rem;
+  font-size: 0.72rem;
+  line-height: 1.35;
+  color: var(--text-muted);
+}
+
+.calc-perk-effect::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0.48em;
+  width: 0.28rem;
+  height: 0.28rem;
+  border-radius: 50%;
+  background: var(--perk-accent);
+  opacity: 0.85;
+}
+
+@media (max-width: 1100px) {
+  .calc-perks-summary {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .calc-perks-summary-tail {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 720px) {
+  .calc-perks-view {
+    padding: 0 0.75rem 1.5rem;
+  }
+
+  .calc-perks-head {
+    padding-top: 0.75rem;
+  }
+
+  .calc-perks-summary {
+    grid-template-columns: 1fr;
+  }
+
+  .calc-perks-columns {
     grid-template-columns: 1fr;
   }
 }

@@ -12,8 +12,9 @@ export interface CreateFixedRoutePointInput {
   top: number;
   color: string;
   label?: string | null;
+  description?: string | null;
   imageUrl?: string | null;
-  markerType?: 'default' | 'kb-document' | 'kb-underground' | 'question' | 'kb' | null;
+  markerType?: 'default' | 'uc-document' | null;
 }
 
 export interface UpdateFixedRoutePointInput {
@@ -23,8 +24,9 @@ export interface UpdateFixedRoutePointInput {
   top?: number;
   color?: string;
   label?: string | null;
+  description?: string | null;
   imageUrl?: string | null;
-  markerType?: 'default' | 'kb-document' | 'kb-underground' | 'question' | 'kb' | null;
+  markerType?: 'default' | 'uc-document' | null;
 }
 
 async function parseErrorMessage(res: Response): Promise<string> {
@@ -45,9 +47,13 @@ function authHeaders(token: string): HeadersInit {
 
 export async function fetchFixedRoutes(
   environment: RouteEnvironment | 'all' = 'all',
+  options?: { fresh?: boolean },
 ): Promise<FixedRoutePoint[]> {
   const params = new URLSearchParams({ environment });
-  const res = await fetch(`/api/fixed-routes?${params.toString()}`);
+  if (options?.fresh) params.set('_ts', String(Date.now()));
+  const res = await fetch(`/api/fixed-routes?${params.toString()}`, {
+    cache: options?.fresh ? 'no-store' : 'default',
+  });
   if (!res.ok) {
     throw new Error(await parseErrorMessage(res));
   }

@@ -1,16 +1,9 @@
 import { useCallback, useState } from 'react';
-import {
-  isKeyDocumentMarkerType,
-  isUndergroundKeyDocumentMarkerType,
-  type FixedMarkerType,
-} from '../types/routes';
+import type { FixedMarkerType } from '../types/routes';
 import type { ExtractFaction } from '../utils/mapExtracts';
 
 export type FixedLayerId =
   | 'default'
-  | 'kb'
-  | 'kb-underground'
-  | 'question'
   | 'pmc-spawn'
   | 'extract-pmc'
   | 'extract-scav';
@@ -19,22 +12,16 @@ export type FixedLayerVisibility = Record<FixedLayerId, boolean>;
 
 export const FIXED_LAYER_IDS: FixedLayerId[] = [
   'default',
-  'kb',
-  'kb-underground',
-  'question',
   'pmc-spawn',
   'extract-pmc',
   'extract-scav',
 ];
 
-/** v2: extracciones ocultas por defecto. */
-const STORAGE_KEY = 'efg-fixed-layer-visibility:v2';
+/** v3: se retiran las capas de documentos de Kord Breach. */
+const STORAGE_KEY = 'efg-fixed-layer-visibility:v3';
 
 const DEFAULT_VISIBILITY: FixedLayerVisibility = {
   default: true,
-  kb: true,
-  'kb-underground': true,
-  question: true,
   'pmc-spawn': false,
   'extract-pmc': false,
   'extract-scav': false,
@@ -54,11 +41,18 @@ function readStored(): FixedLayerVisibility {
   }
 }
 
-export function fixedMarkerLayerId(markerType?: FixedMarkerType | null): FixedLayerId {
-  if (isUndergroundKeyDocumentMarkerType(markerType)) return 'kb-underground';
-  if (isKeyDocumentMarkerType(markerType)) return 'kb';
-  if (markerType === 'question') return 'question';
+export function fixedMarkerLayerId(markerType?: FixedMarkerType | null): FixedLayerId | null {
+  // Documento UC: sin capa propia, siempre visible.
+  if (markerType === 'uc-document') return null;
   return 'default';
+}
+
+export function isFixedMarkerVisible(
+  markerType: FixedMarkerType | undefined,
+  visibility: FixedLayerVisibility,
+): boolean {
+  const layer = fixedMarkerLayerId(markerType);
+  return layer ? visibility[layer] : true;
 }
 
 export function isExtractLayerVisible(

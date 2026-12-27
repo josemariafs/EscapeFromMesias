@@ -105,7 +105,10 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       countSql(`SELECT value AS n FROM site_stats WHERE key = 'impressions'`),
       countSql(`SELECT COUNT(*) AS n FROM site_visitors WHERE visit_count > 0`),
       countSql(`SELECT COUNT(*) AS n FROM site_visitors WHERE last_seen_at >= ?`, [onlineSince]),
-      countSql(`SELECT COUNT(*) AS n FROM fixed_route_points`),
+      countSql(
+        `SELECT COUNT(*) AS n FROM fixed_route_points
+         WHERE marker_type IS NULL OR marker_type NOT IN ('kb', 'kb-document', 'kb-underground')`,
+      ),
       countSql(`SELECT COUNT(*) AS n FROM task_snapshot_changes WHERE detected_at >= ?`, [
         new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString(),
       ]),

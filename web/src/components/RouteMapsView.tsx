@@ -15,14 +15,11 @@ import {
   DEFAULT_FIXED_MARKER_TYPE,
   DEFAULT_ROUTE_POINT_COLOR,
   isIconMarkerType,
-  isKeyDocumentMarkerType,
-  isUndergroundKeyDocumentMarkerType,
-  KB_MARKER_ICON_URL,
-  KB_UNDERGROUND_MARKER_ICON_URL,
+  isUcDocumentMarkerType,
   markerTypeIconUrl,
   pointHasImage,
-  QUESTION_MARKER_ICON_URL,
   ROUTE_POINT_COLORS,
+  UC_MARKER_ICON_URL,
   type FixedMarkerType,
   type FixedRouteMapsData,
   type FixedRoutePoint,
@@ -34,8 +31,8 @@ import {
 import { useMapArrowDraw } from '../hooks/useMapArrowDraw';
 import { areaPointToMapPercent, mapPercentToAreaPoint, useMapPanZoom } from '../hooks/useMapPanZoom';
 import {
-  fixedMarkerLayerId,
   isExtractLayerVisible,
+  isFixedMarkerVisible,
   useFixedLayerVisibility,
 } from '../hooks/useFixedLayerVisibility';
 import { getMapZoneAnnotations, mapZoneAnnotationStyle } from '../utils/mapAnnotations';
@@ -63,9 +60,7 @@ const MARKER_DRAG_THRESHOLD_SQ = 25; // 5px
 export type RouteMapsViewMode = 'user' | 'admin';
 
 function markerTypeTitle(markerType: FixedMarkerType | undefined, t: Translations): string {
-  if (isUndergroundKeyDocumentMarkerType(markerType)) return t.adminMarkerTypeKeyDocumentUnderground;
-  if (isKeyDocumentMarkerType(markerType)) return t.adminMarkerTypeKeyDocument;
-  if (markerType === 'question') return t.adminMarkerTypeQuestion;
+  if (isUcDocumentMarkerType(markerType)) return t.adminMarkerTypeUcDocument;
   return t.adminMarkerTypeDefault;
 }
 
@@ -215,11 +210,13 @@ export function RouteMapsView({
     y: number;
     src: string;
     label: string;
+    description: string;
     documentStyle: boolean;
   } | null>(null);
   const [imageModal, setImageModal] = useState<{
     src: string;
     label: string;
+    description: string;
     documentStyle: boolean;
   } | null>(null);
   const [extractTooltip, setExtractTooltip] = useState<
@@ -233,7 +230,7 @@ export function RouteMapsView({
 
   const visibleFixedPoints = useMemo(
     () =>
-      fixedPoints.filter((point) => fixedLayerVisibility[fixedMarkerLayerId(point.markerType)]),
+      fixedPoints.filter((point) => isFixedMarkerVisible(point.markerType, fixedLayerVisibility)),
     [fixedPoints, fixedLayerVisibility],
   );
 
@@ -460,6 +457,7 @@ export function RouteMapsView({
       scrollList?: boolean;
       imageUrl?: string;
       label?: string;
+      description?: string;
       documentStyle?: boolean;
       anchorEl?: HTMLElement | null;
     },
@@ -479,6 +477,7 @@ export function RouteMapsView({
         y: rect.top,
         src: options.imageUrl,
         label: options.label ?? '',
+        description: options.description ?? '',
         documentStyle: Boolean(options.documentStyle),
       });
     } else if (!pointId || !options?.imageUrl) {
@@ -493,7 +492,7 @@ export function RouteMapsView({
   ) => {
     const token = ++hoverTokenRef.current;
     const imageCaption = imageCaptionForPoint(point);
-    const documentStyle = isKeyDocumentMarkerType(point.markerType);
+    const documentStyle = isUcDocumentMarkerType(point.markerType);
     setPointHovered(point.id, { scrollList: options?.scrollList });
     let src = point.imageUrl;
     if (!src && point.hasImage && onEnsureFixedImage) {
@@ -504,6 +503,7 @@ export function RouteMapsView({
       scrollList: options?.scrollList,
       imageUrl: src,
       label: imageCaption,
+      description: point.description?.trim() || '',
       documentStyle,
       anchorEl,
     });
@@ -563,10 +563,11 @@ export function RouteMapsView({
     src: string,
     label: string,
     documentStyle = false,
+    description = '',
   ) => {
     setImageTooltip(null);
-    setImageModal({ src, label, documentStyle });
-  }, []);
+    setImageModal({ src, label, description, documentStyle });
+  }, [setImageModal, setImageTooltip]);
 
   const colorInputValue = (ROUTE_POINT_COLORS as readonly string[]).includes(selectedColor)
     ? customColor
@@ -724,46 +725,18 @@ export function RouteMapsView({
                   </button>
                   <button
                     type="button"
-                    className={`route-maps-marker-type-btn route-maps-marker-type-btn--icon${draftMarkerType === 'kb-document' ? ' active' : ''}`}
-                    aria-pressed={draftMarkerType === 'kb-document'}
-                    aria-label={t.adminMarkerTypeKeyDocument}
-                    title={t.adminMarkerTypeKeyDocument}
+                    className={`route-maps-marker-type-btn route-maps-marker-type-btn--icon${draftMarkerType === 'uc-document' ? ' active' : ''}`}
+                    aria-pressed={draftMarkerType === 'uc-document'}
+                    aria-label={t.adminMarkerTypeUcDocument}
+                    title={t.adminMarkerTypeUcDocument}
                     disabled={busy}
-                    onClick={() => onChangeDraftMarkerType('kb-document')}
+                    onClick={() => onChangeDraftMarkerType('uc-document')}
                   >
-                    <img src={KB_MARKER_ICON_URL} alt="" aria-hidden />
-                  </button>
-                  <button
-                    type="button"
-                    className={`route-maps-marker-type-btn route-maps-marker-type-btn--icon${draftMarkerType === 'kb-underground' ? ' active' : ''}`}
-                    aria-pressed={draftMarkerType === 'kb-underground'}
-                    aria-label={t.adminMarkerTypeKeyDocumentUnderground}
-                    title={t.adminMarkerTypeKeyDocumentUnderground}
-                    disabled={busy}
-                    onClick={() => onChangeDraftMarkerType('kb-underground')}
-                  >
-                    <img src={KB_UNDERGROUND_MARKER_ICON_URL} alt="" aria-hidden />
-                  </button>
-                  <button
-                    type="button"
-                    className={`route-maps-marker-type-btn route-maps-marker-type-btn--icon${draftMarkerType === 'question' ? ' active' : ''}`}
-                    aria-pressed={draftMarkerType === 'question'}
-                    aria-label={t.adminMarkerTypeQuestion}
-                    title={t.adminMarkerTypeQuestion}
-                    disabled={busy}
-                    onClick={() => onChangeDraftMarkerType('question')}
-                  >
-                    <img src={QUESTION_MARKER_ICON_URL} alt="" aria-hidden />
+                    <img src={UC_MARKER_ICON_URL} alt="" aria-hidden />
                   </button>
                 </div>
-                {draftMarkerType === 'kb-document' && (
-                  <p className="route-maps-layer-hint">{t.adminMarkerTypeKeyDocumentHint}</p>
-                )}
-                {draftMarkerType === 'kb-underground' && (
-                  <p className="route-maps-layer-hint">{t.adminMarkerTypeKeyDocumentUndergroundHint}</p>
-                )}
-                {draftMarkerType === 'question' && (
-                  <p className="route-maps-layer-hint">{t.adminMarkerTypeQuestionHint}</p>
+                {draftMarkerType === 'uc-document' && (
+                  <p className="route-maps-layer-hint">{t.adminMarkerTypeUcDocumentHint}</p>
                 )}
               </div>
             )}
@@ -775,8 +748,8 @@ export function RouteMapsView({
                   className="route-color-name-input"
                   value={draftLabel}
                   placeholder={
-                    isKeyDocumentMarkerType(draftMarkerType)
-                      ? t.adminKeyDocumentLabelPlaceholder
+                    isUcDocumentMarkerType(draftMarkerType)
+                      ? t.adminUcDocumentLabelPlaceholder
                       : t.adminPointLabelPlaceholder
                   }
                   maxLength={80}
@@ -922,8 +895,8 @@ export function RouteMapsView({
                   const iconMarker = isIconMarkerType(point.markerType);
                   const iconUrl = markerTypeIconUrl(point.markerType);
                   const canEditLabel = allowsFixedPointLabel(point.markerType);
-                  const documentStyle = isKeyDocumentMarkerType(point.markerType);
                   const labelValue = editingLabels[point.id] ?? point.label ?? '';
+                  const documentStyle = isUcDocumentMarkerType(point.markerType);
                   const imageCaption = imageCaptionForPoint(point);
                   const pointLabel = documentStyle
                     ? (point.label?.trim() || markerTypeTitle(point.markerType, t))
@@ -954,7 +927,7 @@ export function RouteMapsView({
                         setPointHovered(null);
                       }}
                     >
-                      {/* En admin el selector de tipo ya muestra el icono; evita el KB duplicado. */}
+                      {/* En admin el selector de tipo ya muestra el icono; evita el icono duplicado. */}
                       {!isAdmin && (
                         iconUrl ? (
                           <img
@@ -986,36 +959,14 @@ export function RouteMapsView({
                               </button>
                               <button
                                 type="button"
-                                className={`route-maps-marker-type-btn route-maps-marker-type-btn--icon${point.markerType === 'kb-document' ? ' active' : ''}`}
-                                aria-pressed={point.markerType === 'kb-document'}
-                                aria-label={t.adminMarkerTypeKeyDocument}
-                                title={t.adminMarkerTypeKeyDocument}
+                                className={`route-maps-marker-type-btn route-maps-marker-type-btn--icon${point.markerType === 'uc-document' ? ' active' : ''}`}
+                                aria-pressed={point.markerType === 'uc-document'}
+                                aria-label={t.adminMarkerTypeUcDocument}
+                                title={t.adminMarkerTypeUcDocument}
                                 disabled={busy}
-                                onClick={() => onUpdateFixedMarkerType(point.id, 'kb-document')}
+                                onClick={() => onUpdateFixedMarkerType(point.id, 'uc-document')}
                               >
-                                <img src={KB_MARKER_ICON_URL} alt="" aria-hidden />
-                              </button>
-                              <button
-                                type="button"
-                                className={`route-maps-marker-type-btn route-maps-marker-type-btn--icon${point.markerType === 'kb-underground' ? ' active' : ''}`}
-                                aria-pressed={point.markerType === 'kb-underground'}
-                                aria-label={t.adminMarkerTypeKeyDocumentUnderground}
-                                title={t.adminMarkerTypeKeyDocumentUnderground}
-                                disabled={busy}
-                                onClick={() => onUpdateFixedMarkerType(point.id, 'kb-underground')}
-                              >
-                                <img src={KB_UNDERGROUND_MARKER_ICON_URL} alt="" aria-hidden />
-                              </button>
-                              <button
-                                type="button"
-                                className={`route-maps-marker-type-btn route-maps-marker-type-btn--icon${point.markerType === 'question' ? ' active' : ''}`}
-                                aria-pressed={point.markerType === 'question'}
-                                aria-label={t.adminMarkerTypeQuestion}
-                                title={t.adminMarkerTypeQuestion}
-                                disabled={busy}
-                                onClick={() => onUpdateFixedMarkerType(point.id, 'question')}
-                              >
-                                <img src={QUESTION_MARKER_ICON_URL} alt="" aria-hidden />
+                                <img src={UC_MARKER_ICON_URL} alt="" aria-hidden />
                               </button>
                             </div>
                           )}
@@ -1027,7 +978,7 @@ export function RouteMapsView({
                                 value={labelValue}
                                 placeholder={
                                   documentStyle
-                                    ? t.adminKeyDocumentLabelPlaceholder
+                                    ? t.adminUcDocumentLabelPlaceholder
                                     : t.routesPointLabel(index + 1)
                                 }
                                 maxLength={80}
@@ -1506,7 +1457,7 @@ export function RouteMapsView({
             if (!pos) return null;
             const iconMarker = isIconMarkerType(point.markerType);
             const iconUrl = markerTypeIconUrl(point.markerType);
-            const documentStyle = isKeyDocumentMarkerType(point.markerType);
+            const documentStyle = isUcDocumentMarkerType(point.markerType);
             const imageCaption = imageCaptionForPoint(point);
             const markerLabel = documentStyle
               ? (point.label?.trim() || markerTypeTitle(point.markerType, t))
@@ -1524,9 +1475,7 @@ export function RouteMapsView({
                   'route-map-marker',
                   'route-map-marker--fixed',
                   iconMarker ? 'route-map-marker--icon' : '',
-                  point.markerType === 'question' ? 'route-map-marker--question' : '',
-                  documentStyle ? 'route-map-marker--kb' : '',
-                  isUndergroundKeyDocumentMarkerType(point.markerType) ? 'route-map-marker--kb-underground' : '',
+                  documentStyle ? 'route-map-marker--uc' : '',
                   isHovered ? 'route-map-marker--hovered' : '',
                   pointHasImage(point) ? 'route-map-marker--has-image' : '',
                   canDragFixed ? 'route-map-marker--draggable' : '',
@@ -1574,7 +1523,14 @@ export function RouteMapsView({
                   if (pointHasImage(point)) {
                     void (async () => {
                       const src = point.imageUrl ?? await onEnsureFixedImage?.(point.id);
-                      if (src) openPointImageModal(src, imageCaption, documentStyle);
+                      if (src) {
+                        openPointImageModal(
+                          src,
+                          imageCaption,
+                          documentStyle,
+                          point.description?.trim() || '',
+                        );
+                      }
                     })();
                     return;
                   }
@@ -1680,6 +1636,9 @@ export function RouteMapsView({
           {!imageTooltip.documentStyle && imageTooltip.label && (
             <span className="route-fixed-image-tooltip-label">{imageTooltip.label}</span>
           )}
+          {imageTooltip.description && (
+            <span className="route-fixed-image-tooltip-desc">{imageTooltip.description}</span>
+          )}
         </div>
       )}
 
@@ -1701,7 +1660,7 @@ export function RouteMapsView({
             <header className="route-point-image-modal-header">
               <h3>
                 {imageModal.documentStyle
-                  ? (imageModal.label || t.adminMarkerTypeKeyDocument)
+                  ? (imageModal.label || t.adminMarkerTypeUcDocument)
                   : (imageModal.label || t.routesPointImageModal)}
               </h3>
               <button
@@ -1715,6 +1674,9 @@ export function RouteMapsView({
             <div className="route-point-image-modal-body">
               {imageModal.documentStyle && imageModal.label && (
                 <p className="route-point-image-modal-doc-title">{imageModal.label}</p>
+              )}
+              {imageModal.description && (
+                <p className="route-point-image-modal-doc-desc">{imageModal.description}</p>
               )}
               <img src={imageModal.src} alt={imageModal.label || t.routesPointImageModal} />
             </div>

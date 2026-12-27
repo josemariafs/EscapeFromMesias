@@ -17,6 +17,7 @@ export interface FixedRoutePointRow {
   top_pct: number;
   color: string;
   label: string | null;
+  description: string | null;
   image_url: string | null;
   marker_type: string | null;
   created_at: string;
@@ -31,6 +32,7 @@ export interface FixedRoutePointDto {
   top: number;
   color: string;
   label?: string;
+  description?: string;
   imageUrl?: string;
   hasImage?: boolean;
   markerType: FixedMarkerType;
@@ -57,8 +59,13 @@ export function getDb(): Client {
   return client;
 }
 
-async function ensureColumn(db: Client, column: string, ddl: string): Promise<void> {
-  const info = await db.execute('PRAGMA table_info(fixed_route_points)');
+async function ensureColumnOn(
+  db: Client,
+  table: string,
+  column: string,
+  ddl: string,
+): Promise<void> {
+  const info = await db.execute(`PRAGMA table_info(${table})`);
   const hasColumn = info.rows.some((row) => {
     const name = (row as { name?: unknown }).name;
     return name === column;
@@ -66,6 +73,10 @@ async function ensureColumn(db: Client, column: string, ddl: string): Promise<vo
   if (!hasColumn) {
     await db.execute(ddl);
   }
+}
+
+async function ensureColumn(db: Client, column: string, ddl: string): Promise<void> {
+  await ensureColumnOn(db, 'fixed_route_points', column, ddl);
 }
 
 export async function ensureSchema(): Promise<void> {
@@ -105,6 +116,11 @@ export async function ensureSchema(): Promise<void> {
       await ensureColumn(db, 'image_url', 'ALTER TABLE fixed_route_points ADD COLUMN image_url TEXT');
       await ensureColumn(
         db,
+        'description',
+        'ALTER TABLE fixed_route_points ADD COLUMN description TEXT',
+      );
+      await ensureColumn(
+        db,
         'marker_type',
         'ALTER TABLE fixed_route_points ADD COLUMN marker_type TEXT',
       );
@@ -127,13 +143,14 @@ export async function ensureSchema(): Promise<void> {
       );
       await db.batch(
         [
-          `CREATE TABLE IF NOT EXISTS kb_document_reports (
+          `CREATE TABLE IF NOT EXISTS uc_document_reports (
             id TEXT PRIMARY KEY,
             map_key TEXT NOT NULL,
             environment TEXT NOT NULL,
             left_pct REAL NOT NULL,
             top_pct REAL NOT NULL,
             label TEXT,
+            description TEXT,
             image_url TEXT NOT NULL,
             status TEXT NOT NULL DEFAULT 'pending',
             submitted_by TEXT,
@@ -142,8 +159,8 @@ export async function ensureSchema(): Promise<void> {
             reviewed_at TEXT,
             fixed_point_id TEXT
           )`,
-          `CREATE INDEX IF NOT EXISTS idx_kb_reports_status_created
-            ON kb_document_reports(status, created_at DESC)`,
+          `CREATE INDEX IF NOT EXISTS idx_uc_reports_status_created
+            ON uc_document_reports(status, created_at DESC)`,
           `CREATE TABLE IF NOT EXISTS version_news (
             id TEXT PRIMARY KEY,
             news TEXT NOT NULL DEFAULT '',
@@ -151,6 +168,12 @@ export async function ensureSchema(): Promise<void> {
           )`,
         ],
         'write',
+      );
+      await ensureColumnOn(
+        db,
+        'uc_document_reports',
+        'description',
+        'ALTER TABLE uc_document_reports ADD COLUMN description TEXT',
       );
     })().catch((err) => {
       schemaReady = null;
@@ -160,15 +183,16 @@ export async function ensureSchema(): Promise<void> {
   await schemaReady;
 }
 
-export type KbReportStatus = 'pending' | 'accepted' | 'rejected';
+export type UcReportStatus = 'pending' | 'accepted' | 'rejected';
 
-export interface KbDocumentReportRow {
+export interface UcDocumentReportRow {
   id: string;
   map_key: string;
   environment: string;
   left_pct: number;
   top_pct: number;
   label: string | null;
+  description: string | null;
   image_url: string;
   status: string;
   submitted_by: string | null;
@@ -178,15 +202,16 @@ export interface KbDocumentReportRow {
   fixed_point_id: string | null;
 }
 
-export interface KbDocumentReportDto {
+export interface UcDocumentReportDto {
   id: string;
   mapKey: string;
   environment: RouteEnvironment;
   left: number;
   top: number;
   label?: string;
+  description?: string;
   imageUrl: string;
-  status: KbReportStatus;
+  status: UcReportStatus;
   submittedBy?: string;
   createdAt: string;
   updatedAt: string;
@@ -194,12 +219,12 @@ export interface KbDocumentReportDto {
   fixedPointId?: string;
 }
 
-export function resolveKbReportStatus(value: string | null | undefined): KbReportStatus {
+export function resolveUcReportStatus(value: string | null | undefined): UcReportStatus {
   if (value === 'accepted' || value === 'rejected') return value;
   return 'pending';
 }
 
-export function kbReportRowToDto(row: KbDocumentReportRow): KbDocumentReportDto {
+export function ucReportRowToDto(row: UcDocumentReportRow): UcDocumentReportDto {
   return {
     id: row.id,
     mapKey: row.map_key,
@@ -207,8 +232,9 @@ export function kbReportRowToDto(row: KbDocumentReportRow): KbDocumentReportDto 
     left: row.left_pct,
     top: row.top_pct,
     label: row.label ?? undefined,
+    description: row.description?.trim() || undefined,
     imageUrl: row.image_url,
-    status: resolveKbReportStatus(row.status),
+    status: resolveUcReportStatus(row.status),
     submittedBy: row.submitted_by ?? undefined,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
@@ -217,8 +243,8 @@ export function kbReportRowToDto(row: KbDocumentReportRow): KbDocumentReportDto 
   };
 }
 
-export function newKbReportId(): string {
-  return `kbr_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 10)}`;
+export function newUcReportId(): string {
+  return `ucr_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 10)}`;
 }
 
 export const VERSION_NEWS_ROW_ID = 'current';
@@ -280,6 +306,7 @@ export function rowToDto(
     top: row.top_pct,
     color: row.color,
     label: row.label ?? undefined,
+    description: row.description?.trim() || undefined,
     imageUrl,
     hasImage,
     markerType: resolveMarkerType(row.marker_type),

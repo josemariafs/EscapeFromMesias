@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ActiveTasksView } from './components/ActiveTasksView';
 import { AppFooter } from './components/AppFooter';
-import { KbDocumentReportModal } from './components/KbDocumentReportModal';
+import { CalcPerksView } from './components/CalcPerksView';
+import { UcDocumentReportModal } from './components/UcDocumentReportModal';
 import { DataSourceControl } from './components/DataSourceControl';
 import { CrtViewTransition } from './components/CrtViewTransition';
 import { FeedbackModal } from './components/FeedbackModal';
+import { SeasonStartModal } from './components/SeasonStartModal';
 import { HeaderAccessCode } from './components/HeaderAccessCode';
 import { HeaderAppMenu } from './components/HeaderAppMenu';
 import { HomeUsageScreen, type HomeUsageChoice } from './components/HomeUsageScreen';
@@ -45,9 +47,11 @@ import {
 } from './utils/usageAnalytics';
 import './App.css';
 
-type AppUsage = 'home' | 'quests' | 'routes';
+type AppUsage = 'home' | 'quests' | 'routes' | 'perks';
 type ViewTab = 'all' | 'active' | 'completed';
 type AllQuestTab = 'story' | 'side';
+
+const SEASON_START_NOTICE_KEY = 'efg-season2-logs-notice:v1';
 
 export default function App() {
   const { lang, setLang, t } = useLanguage();
@@ -63,11 +67,12 @@ export default function App() {
   } = useSiteAuthContext();
   const brandLogoSrc = useGorditosLogo ? '/gorditos-logo.png' : '/logo.png';
   const brandLogoClass = useGorditosLogo ? ' brand-logo--gorditos' : '';
-  const seasonalGameLogoSrc = '/brand/kord-breach-season1.png';
+  const seasonalGameLogoSrc = '/brand/untar-control-season2-transparent.png';
   const { active: crtActive, playId: crtPlayId, transitionTo } = useCrtViewTransition();
   const [appUsage, setAppUsage] = useState<AppUsage>('home');
   const [feedbackOpen, setFeedbackOpen] = useState(false);
-  const [kbReportOpen, setKbReportOpen] = useState(false);
+  const [ucReportOpen, setUcReportOpen] = useState(false);
+  const [seasonStartNoticeOpen, setSeasonStartNoticeOpen] = useState(false);
   /** Routes y Seasonal comparten mapas; PVP Zone (regular) tiene los suyos. */
   const routeEnvironment: RouteEnvironment =
     appUsage === 'routes' || gameMode === 'seasonal' ? 'seasonal' : 'regular';
@@ -117,7 +122,9 @@ export default function App() {
     undoLast,
     clearMap,
   } = useRouteMaps(routeEnvironment);
-  const fixedRoutes = useFixedRouteMaps(routeEnvironment, { enabled: appUsage !== 'home' });
+  const fixedRoutes = useFixedRouteMaps(routeEnvironment, {
+    enabled: appUsage === 'quests' || appUsage === 'routes',
+  });
   const mapExtracts = useMapExtracts(lang, gameMode);
 
   // En modo Logs, el estado de las misiones se deriva de los eventos leídos de los logs de
@@ -191,6 +198,26 @@ export default function App() {
   const [showTraderLevels, setShowTraderLevels] = useState(false);
   const [selectedRouteMapKey, setSelectedRouteMapKey] = useState<string | null>(null);
 
+  const closeSeasonStartNotice = useCallback((dontShowAgain: boolean) => {
+    try {
+      if (dontShowAgain) localStorage.setItem(SEASON_START_NOTICE_KEY, '1');
+      else localStorage.removeItem(SEASON_START_NOTICE_KEY);
+    } catch {
+      // ignore quota / private mode
+    }
+    setSeasonStartNoticeOpen(false);
+  }, []);
+
+  useEffect(() => {
+    if (appUsage !== 'quests' || gameMode !== 'seasonal') return;
+    try {
+      if (localStorage.getItem(SEASON_START_NOTICE_KEY)) return;
+    } catch {
+      // ignore quota / private mode
+    }
+    setSeasonStartNoticeOpen(true);
+  }, [appUsage, gameMode]);
+
   useEffect(() => {
     setUsageContext({
       gameMode,
@@ -229,6 +256,7 @@ export default function App() {
   const isHome = appUsage === 'home';
   const isRoutesUsage = appUsage === 'routes';
   const isQuestsUsage = appUsage === 'quests';
+  const isPerksUsage = appUsage === 'perks';
   const isStoryTab = isQuestsUsage && viewTab === 'all' && allQuestTab === 'story';
   const isSideTableView = isQuestsUsage && isTableView && viewTab === 'all' && allQuestTab === 'side';
   const isActiveTableView =
@@ -376,6 +404,12 @@ export default function App() {
         setAppUsage('routes');
         return;
       }
+      if (choice === 'perks') {
+        setSelectedRouteMapKey(null);
+        setSelectedId(null);
+        setAppUsage('perks');
+        return;
+      }
       setGameMode(choice === 'seasonal' ? 'seasonal' : 'regular');
       // PVP Regular / Seasonal: Logs es la fuente por defecto al entrar.
       setDataSource('logs');
@@ -408,16 +442,21 @@ export default function App() {
         formatOnline={t.footerOnline}
         feedbackLabel={t.feedbackButton}
         onOpenFeedback={() => setFeedbackOpen(true)}
-        kbReportLabel={t.kbReportFooterButton}
-        onOpenKbReport={() => setKbReportOpen(true)}
+        ucReportLabel={t.ucReportFooterButton}
+        onOpenUcReport={() => setUcReportOpen(true)}
         lastUpdateLabel={t.footerLastUpdate}
         logoutLabel={t.footerLogout}
         onLogout={siteLogout}
       />
       <FeedbackModal open={feedbackOpen} onClose={() => setFeedbackOpen(false)} t={t} />
-      <KbDocumentReportModal
-        open={kbReportOpen}
-        onClose={() => setKbReportOpen(false)}
+      <UcDocumentReportModal
+        open={ucReportOpen}
+        onClose={() => setUcReportOpen(false)}
+        t={t}
+      />
+      <SeasonStartModal
+        open={seasonStartNoticeOpen}
+        onClose={closeSeasonStartNotice}
         t={t}
       />
     </>
@@ -510,7 +549,7 @@ export default function App() {
           <div className="header-season" title={t.gameModeHint.seasonal}>
             <img
               src={seasonalGameLogoSrc}
-              alt="Kord Breach Season 1"
+              alt="Untar Control Season 2"
               className="header-season-logo"
             />
           </div>
@@ -711,7 +750,7 @@ export default function App() {
         />
       )}
 
-      <main className={`main-layout${isRoutesUsage || isHome ? ' main-layout--routes' : ''}`}>
+      <main className={`main-layout${isRoutesUsage || isHome || isPerksUsage ? ' main-layout--routes' : ''}`}>
         {isHome ? (
           <HomeUsageScreen
             t={getTranslations('en')}
@@ -720,6 +759,8 @@ export default function App() {
             canAccessAdmin={canAccessAdmin}
             logoSrc={brandLogoSrc}
           />
+        ) : isPerksUsage ? (
+          <CalcPerksView t={t} lang={lang} />
         ) : isRoutesUsage ? (
           <RouteMapsView
             routes={routes}
@@ -1021,8 +1062,8 @@ export default function App() {
         formatOnline={t.footerOnline}
         feedbackLabel={t.feedbackButton}
         onOpenFeedback={() => setFeedbackOpen(true)}
-        kbReportLabel={t.kbReportFooterButton}
-        onOpenKbReport={() => setKbReportOpen(true)}
+        ucReportLabel={t.ucReportFooterButton}
+        onOpenUcReport={() => setUcReportOpen(true)}
         lastUpdateLabel={t.footerLastUpdate}
         logoutLabel={t.footerLogout}
         onLogout={siteLogout}
@@ -1037,9 +1078,14 @@ export default function App() {
         ) : undefined}
       />
       <FeedbackModal open={feedbackOpen} onClose={() => setFeedbackOpen(false)} t={t} />
-      <KbDocumentReportModal
-        open={kbReportOpen}
-        onClose={() => setKbReportOpen(false)}
+      <UcDocumentReportModal
+        open={ucReportOpen}
+        onClose={() => setUcReportOpen(false)}
+        t={t}
+      />
+      <SeasonStartModal
+        open={seasonStartNoticeOpen}
+        onClose={closeSeasonStartNotice}
         t={t}
       />
     </div>

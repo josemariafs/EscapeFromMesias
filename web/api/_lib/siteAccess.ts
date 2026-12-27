@@ -115,11 +115,13 @@ export function getWeeklyAccessCode(audience: WeeklyAudience, now = new Date()):
   return null;
 }
 
-/** Código que una sesión permanente puede revelar. Weekly / private / admin → null. */
+/** Código que una sesión permanente puede revelar. Weekly / private / legacy → null. */
 export function getRevealableWeeklyCode(
   kind: SiteAuthKind | null | undefined,
   now = new Date(),
+  audience?: WeeklyAudience,
 ): string | null {
+  if (kind === 'admin') return getWeeklyAccessCode(audience ?? 'public', now);
   if (kind === 'public') return getWeeklyAccessCode('public', now);
   if (kind === 'mv') return getWeeklyAccessCode('mv', now);
   return null;
@@ -169,9 +171,29 @@ function adminSessionMaterial(password: string): string {
   return `${ADMIN_SESSION_PREFIX}${password}`;
 }
 
-/** Solo tokens permanentes public/mv revelan su código; weekly/private/admin/legacy no. */
+/** Solo tokens permanentes public/mv revelan su propio código; weekly/private/admin/legacy no. */
 export function canRevealWeeklyCode(kind: SiteAuthKind | null | undefined): boolean {
   return kind === 'public' || kind === 'mv';
+}
+
+export function isWeeklyAudience(value: unknown): value is WeeklyAudience {
+  return value === 'public' || value === 'mv';
+}
+
+/**
+ * Audiencias que una sesión puede revelar:
+ * - public permanente → solo public
+ * - mv permanente → solo mv
+ * - admin → ambas (public y mv)
+ */
+export function canRevealWeeklyAudience(
+  kind: SiteAuthKind | null | undefined,
+  audience: WeeklyAudience,
+): boolean {
+  if (kind === 'admin') return true;
+  if (kind === 'public') return audience === 'public';
+  if (kind === 'mv') return audience === 'mv';
+  return false;
 }
 
 export function hasSiteAccessPasswords(): boolean {

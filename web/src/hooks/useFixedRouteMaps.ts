@@ -27,9 +27,10 @@ function groupByMap(points: FixedRoutePoint[]): FixedRouteMapsData {
 
 export function useFixedRouteMaps(
   _environment: RouteEnvironment = 'seasonal',
-  options?: { enabled?: boolean },
+  options?: { enabled?: boolean; fresh?: boolean },
 ) {
   const enabled = options?.enabled !== false;
+  const fresh = options?.fresh === true;
   const [points, setPoints] = useState<FixedRoutePoint[]>([]);
   const [loading, setLoading] = useState(enabled);
   const [error, setError] = useState<string | null>(null);
@@ -46,13 +47,13 @@ export function useFixedRouteMaps(
     setLoading(true);
     setError(null);
     try {
-      setPoints(await fetchFixedRoutes('all'));
+      setPoints(await fetchFixedRoutes('all', { fresh }));
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to load fixed routes');
     } finally {
       setLoading(false);
     }
-  }, [enabled]);
+  }, [enabled, fresh]);
 
   useEffect(() => {
     void reload();

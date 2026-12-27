@@ -817,7 +817,7 @@ export function AdminDashboardPage() {
             rows={8}
             maxLength={4000}
             disabled={versionNewsLoading || versionNewsSaving}
-            placeholder="Ej.&#10;• Flechas en mapas&#10;• Reportes KB Document&#10;• …"
+            placeholder="Ej.&#10;• Flechas en mapas&#10;• Rutas en mapas&#10;• …"
             spellCheck
           />
           <div className="admin-version-news-meta">

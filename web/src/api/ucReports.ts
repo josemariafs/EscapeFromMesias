@@ -1,17 +1,18 @@
 import { getStoredSiteSession } from './siteAuth';
 import type { RouteEnvironment } from '../types/routes';
 
-export type KbReportStatus = 'pending' | 'accepted' | 'rejected';
+export type UcReportStatus = 'pending' | 'accepted' | 'rejected';
 
-export interface KbDocumentReport {
+export interface UcDocumentReport {
   id: string;
   mapKey: string;
   environment: RouteEnvironment;
   left: number;
   top: number;
   label?: string;
+  description?: string;
   imageUrl: string;
-  status: KbReportStatus;
+  status: UcReportStatus;
   submittedBy?: string;
   createdAt: string;
   updatedAt: string;
@@ -19,17 +20,18 @@ export interface KbDocumentReport {
   fixedPointId?: string;
 }
 
-export interface SubmitKbReportInput {
+export interface SubmitUcReportInput {
   mapKey: string;
   environment: RouteEnvironment;
   left: number;
   top: number;
   label?: string;
+  description?: string;
   imageUrl: string;
 }
 
-export type SubmitKbReportResult =
-  | { ok: true; report: KbDocumentReport }
+export type SubmitUcReportResult =
+  | { ok: true; report: UcDocumentReport }
   | { ok: false; error: string };
 
 function authHeaders(token: string): HeadersInit {
@@ -39,14 +41,14 @@ function authHeaders(token: string): HeadersInit {
   };
 }
 
-export async function submitKbDocumentReport(
-  input: SubmitKbReportInput,
-): Promise<SubmitKbReportResult> {
+export async function submitUcDocumentReport(
+  input: SubmitUcReportInput,
+): Promise<SubmitUcReportResult> {
   const token = getStoredSiteSession();
   if (!token) return { ok: false, error: 'session' };
 
   try {
-    const res = await fetch('/api/kb-reports', {
+    const res = await fetch('/api/uc-reports', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
@@ -56,6 +58,7 @@ export async function submitKbDocumentReport(
         left: input.left,
         top: input.top,
         label: input.label ?? null,
+        description: input.description ?? null,
         imageUrl: input.imageUrl,
       }),
     });
@@ -63,34 +66,34 @@ export async function submitKbDocumentReport(
       const data = (await res.json().catch(() => null)) as { error?: string } | null;
       return { ok: false, error: data?.error?.trim() || `http_${res.status}` };
     }
-    const data = (await res.json()) as { report: KbDocumentReport };
+    const data = (await res.json()) as { report: UcDocumentReport };
     return { ok: true, report: data.report };
   } catch {
     return { ok: false, error: 'network' };
   }
 }
 
-export async function fetchKbDocumentReports(
+export async function fetchUcDocumentReports(
   token: string,
-  status: KbReportStatus = 'pending',
-): Promise<KbDocumentReport[]> {
-  const res = await fetch(`/api/kb-reports?status=${encodeURIComponent(status)}`, {
+  status: UcReportStatus = 'pending',
+): Promise<UcDocumentReport[]> {
+  const res = await fetch(`/api/uc-reports?status=${encodeURIComponent(status)}`, {
     headers: { Authorization: `Bearer ${token}` },
   });
   if (!res.ok) {
     const data = (await res.json().catch(() => null)) as { error?: string } | null;
     throw new Error(data?.error?.trim() || `http_${res.status}`);
   }
-  const data = (await res.json()) as { reports: KbDocumentReport[] };
+  const data = (await res.json()) as { reports: UcDocumentReport[] };
   return data.reports ?? [];
 }
 
-export async function reviewKbDocumentReport(
+export async function reviewUcDocumentReport(
   token: string,
   reportId: string,
   action: 'accept' | 'reject',
-): Promise<KbDocumentReport> {
-  const res = await fetch('/api/kb-reports', {
+): Promise<UcDocumentReport> {
+  const res = await fetch('/api/uc-reports', {
     method: 'PATCH',
     headers: authHeaders(token),
     body: JSON.stringify({ id: reportId, action }),
@@ -99,6 +102,25 @@ export async function reviewKbDocumentReport(
     const data = (await res.json().catch(() => null)) as { error?: string } | null;
     throw new Error(data?.error?.trim() || `http_${res.status}`);
   }
-  const data = (await res.json()) as { report: KbDocumentReport };
+  const data = (await res.json()) as { report: UcDocumentReport };
+  return data.report;
+}
+
+export async function updateUcDocumentReportPosition(
+  token: string,
+  reportId: string,
+  left: number,
+  top: number,
+): Promise<UcDocumentReport> {
+  const res = await fetch('/api/uc-reports', {
+    method: 'PATCH',
+    headers: authHeaders(token),
+    body: JSON.stringify({ id: reportId, action: 'update', left, top }),
+  });
+  if (!res.ok) {
+    const data = (await res.json().catch(() => null)) as { error?: string } | null;
+    throw new Error(data?.error?.trim() || `http_${res.status}`);
+  }
+  const data = (await res.json()) as { report: UcDocumentReport };
   return data.report;
 }

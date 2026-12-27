@@ -8,17 +8,17 @@ import {
   type FormEvent,
   type MouseEvent,
 } from 'react';
-import { submitKbDocumentReport } from '../api/kbReports';
+import { submitUcDocumentReport } from '../api/ucReports';
 import {
   areaPointToMapPercent,
   useMapPanZoom,
 } from '../hooks/useMapPanZoom';
 import type { Translations } from '../i18n/translations';
-import { KB_MARKER_ICON_URL } from '../types/routes';
+import { UC_MARKER_ICON_URL } from '../types/routes';
 import { getMapSvgUrl, ROUTE_MAPS } from '../utils/maps';
 import { fileToCompressedDataUrl } from '../utils/routePointImage';
 
-interface KbDocumentReportModalProps {
+interface UcDocumentReportModalProps {
   open: boolean;
   onClose: () => void;
   t: Translations;
@@ -40,11 +40,11 @@ function fitImageSize(
   };
 }
 
-export function KbDocumentReportModal({
+export function UcDocumentReportModal({
   open,
   onClose,
   t,
-}: KbDocumentReportModalProps) {
+}: UcDocumentReportModalProps) {
   const titleId = useId();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const imageRef = useRef<HTMLImageElement>(null);
@@ -149,7 +149,7 @@ export function KbDocumentReportModal({
     try {
       setImageUrl(await fileToCompressedDataUrl(file));
     } catch {
-      setError(t.kbReportImageError);
+      setError(t.ucReportImageError);
     }
   };
 
@@ -157,17 +157,17 @@ export function KbDocumentReportModal({
     event.preventDefault();
     if (busy || done) return;
     if (!pin) {
-      setError(t.kbReportNeedPin);
+      setError(t.ucReportNeedPin);
       return;
     }
     if (!imageUrl) {
-      setError(t.kbReportNeedImage);
+      setError(t.ucReportNeedImage);
       return;
     }
 
     setBusy(true);
     setError(null);
-    const result = await submitKbDocumentReport({
+    const result = await submitUcDocumentReport({
       mapKey,
       environment: 'seasonal',
       left: pin.left,
@@ -179,10 +179,10 @@ export function KbDocumentReportModal({
     if (!result.ok) {
       setError(
         result.error === 'session'
-          ? t.kbReportSessionError
+          ? t.ucReportSessionError
           : result.error === 'network'
-            ? t.kbReportNetworkError
-            : t.kbReportSubmitError,
+            ? t.ucReportNetworkError
+            : t.ucReportSubmitError,
       );
       return;
     }
@@ -192,16 +192,16 @@ export function KbDocumentReportModal({
   if (!open) return null;
 
   return (
-    <div className="feedback-modal-backdrop kb-report-modal-backdrop" onClick={() => !busy && onClose()}>
+    <div className="feedback-modal-backdrop uc-report-modal-backdrop" onClick={() => !busy && onClose()}>
       <div
-        className="feedback-modal kb-report-modal"
+        className="feedback-modal uc-report-modal"
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
         onClick={(e) => e.stopPropagation()}
       >
         <header className="feedback-modal-header">
-          <h2 id={titleId}>{t.kbReportTitle}</h2>
+          <h2 id={titleId}>{t.ucReportTitle}</h2>
           <button
             type="button"
             className="feedback-modal-close"
@@ -214,7 +214,7 @@ export function KbDocumentReportModal({
 
         {done ? (
           <div className="feedback-modal-body">
-            <p className="feedback-modal-success">{t.kbReportSuccess}</p>
+            <p className="feedback-modal-success">{t.ucReportSuccess}</p>
             <div className="feedback-modal-actions">
               <button type="button" className="btn btn-start" onClick={onClose}>
                 {t.close}
@@ -222,12 +222,12 @@ export function KbDocumentReportModal({
             </div>
           </div>
         ) : (
-          <form className="feedback-modal-body kb-report-form" onSubmit={(e) => { void handleSubmit(e); }}>
-            <p className="kb-report-hint">{t.kbReportHint}</p>
+          <form className="feedback-modal-body uc-report-form" onSubmit={(e) => { void handleSubmit(e); }}>
+            <p className="uc-report-hint">{t.ucReportHint}</p>
 
-            <div className="kb-report-top-row">
-              <label className="kb-report-field">
-                <span>{t.kbReportMap}</span>
+            <div className="uc-report-top-row">
+              <label className="uc-report-field">
+                <span>{t.ucReportMap}</span>
                 <select
                   value={mapKey}
                   disabled={busy}
@@ -243,23 +243,23 @@ export function KbDocumentReportModal({
               </label>
             </div>
 
-            <div className="kb-report-map-block">
-              <span className="kb-report-field-label">
-                {t.kbReportPlaceHint}
+            <div className="uc-report-map-block">
+              <span className="uc-report-field-label">
+                {t.ucReportPlaceHint}
                 {zoom > 1 ? ` · ${Math.round(zoom * 100)}%` : ''}
               </span>
               {mapUrl ? (
                 <div
-                  className={`kb-report-map-area${zoom > 1 ? ' is-zoomed' : ''}${isPanning ? ' is-panning' : ''}`}
+                  className={`uc-report-map-area${zoom > 1 ? ' is-zoomed' : ''}${isPanning ? ' is-panning' : ''}`}
                   ref={setMapAreaRef}
                   onPointerDown={panHandlers.onPointerDown}
                   onClick={handleMapClick}
                   role="button"
                   tabIndex={0}
-                  aria-label={t.kbReportPlaceHint}
+                  aria-label={t.ucReportPlaceHint}
                 >
                   <div
-                    className="kb-report-map-wrap"
+                    className="uc-report-map-wrap"
                     style={{
                       width: imageSize.width > 0 ? imageSize.width : undefined,
                       height: imageSize.height > 0 ? imageSize.height : undefined,
@@ -270,40 +270,40 @@ export function KbDocumentReportModal({
                       ref={imageRef}
                       src={mapUrl}
                       alt=""
-                      className="kb-report-map-image"
+                      className="uc-report-map-image"
                       draggable={false}
                       onLoad={updateImageSize}
                     />
                     {pin && (
                       <span
-                        className="kb-report-map-pin"
+                        className="uc-report-map-pin"
                         style={{ left: `${pin.left}%`, top: `${pin.top}%` }}
                       >
-                        <img src={KB_MARKER_ICON_URL} alt="" draggable={false} />
+                        <img src={UC_MARKER_ICON_URL} alt="" draggable={false} />
                       </span>
                     )}
                   </div>
                 </div>
               ) : (
-                <p className="feedback-modal-error">{t.kbReportMapMissing}</p>
+                <p className="feedback-modal-error">{t.ucReportMapMissing}</p>
               )}
             </div>
 
-            <div className="kb-report-bottom-row">
-              <label className="kb-report-field">
-                <span>{t.kbReportLabel}</span>
+            <div className="uc-report-bottom-row">
+              <label className="uc-report-field">
+                <span>{t.ucReportLabel}</span>
                 <input
                   type="text"
                   value={label}
                   maxLength={80}
-                  placeholder={t.kbReportLabelPlaceholder}
+                  placeholder={t.ucReportLabelPlaceholder}
                   disabled={busy}
                   onChange={(e) => setLabel(e.target.value)}
                 />
               </label>
 
-              <div className="kb-report-image-block">
-                <span className="kb-report-field-label">{t.kbReportImage}</span>
+              <div className="uc-report-image-block">
+                <span className="uc-report-field-label">{t.ucReportImage}</span>
                 <input
                   ref={fileInputRef}
                   type="file"
@@ -311,14 +311,14 @@ export function KbDocumentReportModal({
                   hidden
                   onChange={(e) => { void handleImageChange(e); }}
                 />
-                <div className="kb-report-image-actions">
+                <div className="uc-report-image-actions">
                   <button
                     type="button"
                     className="btn btn-reset"
                     disabled={busy}
                     onClick={() => fileInputRef.current?.click()}
                   >
-                    {imageUrl ? t.kbReportImageReplace : t.kbReportImageUpload}
+                    {imageUrl ? t.ucReportImageReplace : t.ucReportImageUpload}
                   </button>
                   {imageUrl && (
                     <button
@@ -327,12 +327,12 @@ export function KbDocumentReportModal({
                       disabled={busy}
                       onClick={() => setImageUrl(null)}
                     >
-                      {t.kbReportImageClear}
+                      {t.ucReportImageClear}
                     </button>
                   )}
                 </div>
                 {imageUrl && (
-                  <img className="kb-report-image-preview" src={imageUrl} alt="" />
+                  <img className="uc-report-image-preview" src={imageUrl} alt="" />
                 )}
               </div>
             </div>
@@ -344,7 +344,7 @@ export function KbDocumentReportModal({
                 {t.close}
               </button>
               <button type="submit" className="btn btn-start" disabled={busy}>
-                {busy ? t.kbReportSending : t.kbReportSubmit}
+                {busy ? t.ucReportSending : t.ucReportSubmit}
               </button>
             </div>
           </form>

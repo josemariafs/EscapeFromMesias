@@ -12,11 +12,37 @@ export interface Translations {
   homeCardRoutes: string;
   homeCardPvp: string;
   homeCardSeasonal: string;
+  homeCardPerks: string;
   homeCardAdmin: string;
   homeCardTagRoutes: string;
   homeCardTagRegular: string;
   homeCardTagSeasonal: string;
+  homeCardTagPerks: string;
   homeCardTagAdmin: string;
+  homeAdminCodePublic: string;
+  homeAdminCodeMv: string;
+  homePerksHint: string;
+  calcPerksTitle: string;
+  calcPerksHint: string;
+  calcPerksSummaryLabel: string;
+  calcPerksNegatives: string;
+  calcPerksPositives: string;
+  calcPerksBalance: string;
+  calcPerksSelected: string;
+  calcPerksValid: string;
+  calcPerksInvalid: string;
+  calcPerksClear: string;
+  calcPerksNegHint: string;
+  calcPerksPosHint: string;
+  seasonStartNoticeTitle: string;
+  seasonStartNoticeBody: string;
+  seasonStartNoticeSteamLabel: string;
+  seasonStartNoticeSteamPath: string;
+  seasonStartNoticeSteamOldPath: string;
+  seasonStartNoticeBattlestateLabel: string;
+  seasonStartNoticeBattlestatePath: string;
+  seasonStartNoticeDontShowAgain: string;
+  seasonStartNoticeClose: string;
   versionNewsTitle: string;
   versionNewsEmpty: string;
   homeBack: string;
@@ -64,28 +90,27 @@ export interface Translations {
   footerLastUpdate: string;
   footerLogout: string;
   feedbackButton: string;
-  kbReportFooterButton: string;
-  kbReportTitle: string;
-  kbReportHint: string;
-  kbReportEnvironment: string;
-  kbReportMap: string;
-  kbReportPlaceHint: string;
-  kbReportMapMissing: string;
-  kbReportLabel: string;
-  kbReportLabelPlaceholder: string;
-  kbReportImage: string;
-  kbReportImageUpload: string;
-  kbReportImageReplace: string;
-  kbReportImageClear: string;
-  kbReportImageError: string;
-  kbReportNeedPin: string;
-  kbReportNeedImage: string;
-  kbReportSubmit: string;
-  kbReportSending: string;
-  kbReportSuccess: string;
-  kbReportSessionError: string;
-  kbReportNetworkError: string;
-  kbReportSubmitError: string;
+  ucReportFooterButton: string;
+  ucReportTitle: string;
+  ucReportHint: string;
+  ucReportMap: string;
+  ucReportPlaceHint: string;
+  ucReportMapMissing: string;
+  ucReportLabel: string;
+  ucReportLabelPlaceholder: string;
+  ucReportImage: string;
+  ucReportImageUpload: string;
+  ucReportImageReplace: string;
+  ucReportImageClear: string;
+  ucReportImageError: string;
+  ucReportNeedPin: string;
+  ucReportNeedImage: string;
+  ucReportSubmit: string;
+  ucReportSending: string;
+  ucReportSuccess: string;
+  ucReportSessionError: string;
+  ucReportNetworkError: string;
+  ucReportSubmitError: string;
   adminDashboardTitle: string;
   adminNavDashboard: string;
   adminNavRoutes: string;
@@ -96,6 +121,7 @@ export interface Translations {
   adminReportsAccepted: string;
   adminReportsRejected: string;
   adminReportsRefresh: string;
+  adminReportsDragHint: string;
   adminRefresh: string;
   adminForceSync: string;
   adminSyncing: string;
@@ -177,6 +203,9 @@ export interface Translations {
   routesExtractTooltipHint: string;
   adminRoutesTitle: string;
   adminRoutesHint: string;
+  adminRoutesImportMarkers: string;
+  adminRoutesImportingMarkers: string;
+  adminRoutesMarkersImported: (count: number) => string;
   routeEnvironmentRegular: string;
   routeEnvironmentSeasonal: string;
   routeEnvironmentHint: string;
@@ -198,13 +227,9 @@ export interface Translations {
   routesPointImageModal: string;
   adminMarkerType: string;
   adminMarkerTypeDefault: string;
-  adminMarkerTypeKeyDocument: string;
-  adminMarkerTypeKeyDocumentHint: string;
-  adminMarkerTypeKeyDocumentUnderground: string;
-  adminMarkerTypeKeyDocumentUndergroundHint: string;
-  adminKeyDocumentLabelPlaceholder: string;
-  adminMarkerTypeQuestion: string;
-  adminMarkerTypeQuestionHint: string;
+  adminMarkerTypeUcDocument: string;
+  adminMarkerTypeUcDocumentHint: string;
+  adminUcDocumentLabelPlaceholder: string;
   adminSaveLabel: string;
   adminWorking: string;
   adminDeletePoint: string;
@@ -331,11 +356,40 @@ export const translations: Record<Lang, Translations> = {
     homeCardRoutes: 'Routes Zone',
     homeCardPvp: 'PvP Zone',
     homeCardSeasonal: 'PvP Season',
+    homeCardPerks: 'Calc Perks',
     homeCardAdmin: 'Admin',
     homeCardTagRoutes: 'MAPS',
     homeCardTagRegular: 'REGULAR',
     homeCardTagSeasonal: 'SEASONAL',
+    homeCardTagPerks: 'PERKS',
     homeCardTagAdmin: 'PANEL',
+    homeAdminCodePublic: 'Código PUBLIC',
+    homeAdminCodeMv: 'Código MV',
+    homePerksHint: 'Calcula el balance de perks positivos y negativos de Untar Control.',
+    calcPerksTitle: 'Calc Perks',
+    calcPerksHint:
+      'Selecciona perks negativos y positivos para calcular tu balance. Los negativos suman puntos; los positivos restan.',
+    calcPerksSummaryLabel: 'Resumen de balance de perks',
+    calcPerksNegatives: 'Perks negativos',
+    calcPerksPositives: 'Perks positivos',
+    calcPerksBalance: 'Balance',
+    calcPerksSelected: 'seleccionados',
+    calcPerksValid: 'Válido',
+    calcPerksInvalid: 'Inválido',
+    calcPerksClear: 'Limpiar selección',
+    calcPerksNegHint: 'Te penalizan y suman puntos.',
+    calcPerksPosHint: 'Te benefician y restan puntos.',
+    seasonStartNoticeTitle: 'Antes de empezar la season',
+    seasonStartNoticeBody:
+      'Los gorditos recomendamos que vacies tu carpeta de logs antes de comenzar a jugar la season, para evitar problemas de rastreamiento de misiones. La ruta por defecto es:',
+    seasonStartNoticeSteamLabel: 'Steam',
+    seasonStartNoticeSteamPath: '...\\steamapps\\common\\Escape From Tarkov\\Logs',
+    seasonStartNoticeSteamOldPath:
+      'Versiones antiguas: ...\\Escape From Tarkov\\build\\Logs',
+    seasonStartNoticeBattlestateLabel: 'Battlestate Launcher',
+    seasonStartNoticeBattlestatePath: '...\\Battlestate Games\\EFT\\Logs',
+    seasonStartNoticeDontShowAgain: 'No volver a mostrar este aviso',
+    seasonStartNoticeClose: 'Entendido',
     versionNewsTitle: 'Novedades de versión',
     versionNewsEmpty: 'Sin novedades registradas para esta versión.',
     homeBack: 'Inicio',
@@ -399,39 +453,39 @@ export const translations: Record<Lang, Translations> = {
     footerLastUpdate: 'Última actualización',
     footerLogout: 'Salir',
     feedbackButton: 'Reportar/Feedback',
-    kbReportFooterButton: 'Report KB Document Marker',
-    kbReportTitle: 'Nuevo punto KordBreach',
-    kbReportHint:
+    ucReportFooterButton: 'Reportar documento UC',
+    ucReportTitle: 'Nuevo documento UC',
+    ucReportHint:
       'Elige un mapa, coloca el marcador, adjunta una captura y envíalo. Un admin lo revisará antes de publicarlo.',
-    kbReportEnvironment: 'Entorno',
-    kbReportMap: 'Mapa',
-    kbReportPlaceHint: 'Haz clic en el mapa para colocar el marcador',
-    kbReportMapMissing: 'No hay imagen disponible para este mapa.',
-    kbReportLabel: 'Etiqueta (opcional)',
-    kbReportLabelPlaceholder: 'Ej. 212 ROOM',
-    kbReportImage: 'Imagen del documento',
-    kbReportImageUpload: 'Subir imagen',
-    kbReportImageReplace: 'Cambiar imagen',
-    kbReportImageClear: 'Quitar imagen',
-    kbReportImageError: 'No se pudo procesar la imagen.',
-    kbReportNeedPin: 'Coloca un marcador en el mapa.',
-    kbReportNeedImage: 'Adjunta una imagen del documento.',
-    kbReportSubmit: 'Enviar',
-    kbReportSending: 'Enviando…',
-    kbReportSuccess: 'Enviado. El admin lo revisará en Reportes.',
-    kbReportSessionError: 'Sesión no válida. Vuelve a iniciar sesión.',
-    kbReportNetworkError: 'Error de red. Inténtalo de nuevo.',
-    kbReportSubmitError: 'No se pudo enviar el reporte.',
+    ucReportMap: 'Mapa',
+    ucReportPlaceHint: 'Haz clic en el mapa para colocar el marcador',
+    ucReportMapMissing: 'No hay imagen disponible para este mapa.',
+    ucReportLabel: 'Etiqueta (opcional)',
+    ucReportLabelPlaceholder: 'Ej. 212 ROOM',
+    ucReportImage: 'Imagen del documento',
+    ucReportImageUpload: 'Subir imagen',
+    ucReportImageReplace: 'Cambiar imagen',
+    ucReportImageClear: 'Quitar imagen',
+    ucReportImageError: 'No se pudo procesar la imagen.',
+    ucReportNeedPin: 'Coloca un marcador en el mapa.',
+    ucReportNeedImage: 'Adjunta una imagen del documento.',
+    ucReportSubmit: 'Enviar',
+    ucReportSending: 'Enviando…',
+    ucReportSuccess: 'Enviado. El admin lo revisará en Reportes.',
+    ucReportSessionError: 'Sesión no válida. Vuelve a iniciar sesión.',
+    ucReportNetworkError: 'Error de red. Inténtalo de nuevo.',
+    ucReportSubmitError: 'No se pudo enviar el reporte.',
     adminDashboardTitle: 'Panel de administración',
     adminNavDashboard: 'Panel',
     adminNavRoutes: 'Rutas fijas',
     adminReportsTitle: 'Reportes',
-    adminReportsHint: 'Propuestas de Documentos KordBreach enviadas por usuarios.',
+    adminReportsHint: 'Propuestas de Documentos UC enviadas por usuarios.',
     adminReportsFilter: 'Estado del reporte',
     adminReportsPending: 'Pendientes',
     adminReportsAccepted: 'Aceptados',
     adminReportsRejected: 'Rechazados',
     adminReportsRefresh: 'Actualizar',
+    adminReportsDragHint: 'Arrastra el marcador para reubicarlo antes de aceptar',
     adminRefresh: 'Actualizar',
     adminForceSync: 'Forzar sync',
     adminSyncing: 'Sincronizando…',
@@ -515,6 +569,10 @@ export const translations: Record<Lang, Translations> = {
     routesExtractTooltipHint: 'Salida del mapa',
     adminRoutesTitle: 'Admin · Puntos fijos de rutas',
     adminRoutesHint: 'Crea y edita puntos compartidos. Se guardan en el servidor (Turso).',
+    adminRoutesImportMarkers: 'Actualizar marcadores',
+    adminRoutesImportingMarkers: 'Actualizando marcadores…',
+    adminRoutesMarkersImported: (count) =>
+      `${count} nueva(s) propuesta(s) pendiente(s) de revisar en Reportes.`,
     routeEnvironmentRegular: 'PVP Zone',
     routeEnvironmentSeasonal: 'Seasonal / Routes',
     routeEnvironmentHint: 'PVP Zone y Seasonal tienen mapas independientes. Routes comparte datos con Seasonal.',
@@ -536,15 +594,10 @@ export const translations: Record<Lang, Translations> = {
     routesPointImageModal: 'Imagen del punto',
     adminMarkerType: 'Tipo de marcador',
     adminMarkerTypeDefault: 'Normal',
-    adminMarkerTypeKeyDocument: 'Key Document',
-    adminMarkerTypeKeyDocumentHint:
-      'Pin KB con label opcional. El texto se muestra encima de la imagen al pasar el ratón o al abrirla.',
-    adminMarkerTypeKeyDocumentUnderground: 'KB subterráneo',
-    adminMarkerTypeKeyDocumentUndergroundHint:
-      'Mismo Key Document, con icono de subterráneo (flecha hacia abajo).',
-    adminKeyDocumentLabelPlaceholder: '212 ROOM',
-    adminMarkerTypeQuestion: 'Interrogación',
-    adminMarkerTypeQuestionHint: 'Pin ? sin texto. El hover sigue mostrando la imagen.',
+    adminMarkerTypeUcDocument: 'Documento UC',
+    adminMarkerTypeUcDocumentHint:
+      'Pin UC azul con etiqueta opcional. El texto se muestra encima de la imagen al pasar el ratón o al abrirla.',
+    adminUcDocumentLabelPlaceholder: '212 ROOM',
     adminSaveLabel: 'Guardar etiqueta',
     adminWorking: 'Guardando…',
     adminDeletePoint: 'Eliminar punto fijo',
@@ -714,11 +767,40 @@ export const translations: Record<Lang, Translations> = {
     homeCardRoutes: 'Routes Zone',
     homeCardPvp: 'PvP Zone',
     homeCardSeasonal: 'PvP Season',
+    homeCardPerks: 'Calc Perks',
     homeCardAdmin: 'Admin',
     homeCardTagRoutes: 'MAPS',
     homeCardTagRegular: 'REGULAR',
     homeCardTagSeasonal: 'SEASONAL',
+    homeCardTagPerks: 'PERKS',
     homeCardTagAdmin: 'PANEL',
+    homeAdminCodePublic: 'PUBLIC code',
+    homeAdminCodeMv: 'MV code',
+    homePerksHint: 'Calculate the balance of positive and negative perks for Untar Control.',
+    calcPerksTitle: 'Calc Perks',
+    calcPerksHint:
+      'Select negative and positive perks to calculate your balance. Negatives add points; positives deduct them.',
+    calcPerksSummaryLabel: 'Perk balance summary',
+    calcPerksNegatives: 'Negative perks',
+    calcPerksPositives: 'Positive perks',
+    calcPerksBalance: 'Balance',
+    calcPerksSelected: 'selected',
+    calcPerksValid: 'Valid',
+    calcPerksInvalid: 'Invalid',
+    calcPerksClear: 'Clear selection',
+    calcPerksNegHint: 'They handicap you and add points.',
+    calcPerksPosHint: 'They benefit you and deduct points.',
+    seasonStartNoticeTitle: 'Before you start the season',
+    seasonStartNoticeBody:
+      'The gorditos recommend that you empty your logs folder before you start playing the season, to avoid quest tracking issues. The default path is:',
+    seasonStartNoticeSteamLabel: 'Steam',
+    seasonStartNoticeSteamPath: '...\\steamapps\\common\\Escape From Tarkov\\Logs',
+    seasonStartNoticeSteamOldPath:
+      'Older versions: ...\\Escape From Tarkov\\build\\Logs',
+    seasonStartNoticeBattlestateLabel: 'Battlestate Launcher',
+    seasonStartNoticeBattlestatePath: '...\\Battlestate Games\\EFT\\Logs',
+    seasonStartNoticeDontShowAgain: "Don't show this notice again",
+    seasonStartNoticeClose: 'Got it',
     versionNewsTitle: 'Version news',
     versionNewsEmpty: 'No news recorded for this version.',
     homeBack: 'Home',
@@ -782,39 +864,39 @@ export const translations: Record<Lang, Translations> = {
     footerLastUpdate: 'Last update',
     footerLogout: 'Sign out',
     feedbackButton: 'Report/Feedback',
-    kbReportFooterButton: 'Report KB Document Marker',
-    kbReportTitle: 'New KordBreach point',
-    kbReportHint:
+    ucReportFooterButton: 'Report UC Document Marker',
+    ucReportTitle: 'New UC document',
+    ucReportHint:
       'Pick a map, place the marker, attach a screenshot, then submit. An admin will review it before publishing.',
-    kbReportEnvironment: 'Environment',
-    kbReportMap: 'Map',
-    kbReportPlaceHint: 'Click the map to place the marker',
-    kbReportMapMissing: 'No image available for this map.',
-    kbReportLabel: 'Label (optional)',
-    kbReportLabelPlaceholder: 'e.g. 212 ROOM',
-    kbReportImage: 'Document image',
-    kbReportImageUpload: 'Upload image',
-    kbReportImageReplace: 'Replace image',
-    kbReportImageClear: 'Remove image',
-    kbReportImageError: 'Could not process the image.',
-    kbReportNeedPin: 'Place a marker on the map.',
-    kbReportNeedImage: 'Attach a document image.',
-    kbReportSubmit: 'Submit',
-    kbReportSending: 'Sending…',
-    kbReportSuccess: 'Submitted. An admin will review it in Reports.',
-    kbReportSessionError: 'Invalid session. Please sign in again.',
-    kbReportNetworkError: 'Network error. Please try again.',
-    kbReportSubmitError: 'Could not submit the report.',
+    ucReportMap: 'Map',
+    ucReportPlaceHint: 'Click the map to place the marker',
+    ucReportMapMissing: 'No image available for this map.',
+    ucReportLabel: 'Label (optional)',
+    ucReportLabelPlaceholder: 'e.g. 212 ROOM',
+    ucReportImage: 'Document image',
+    ucReportImageUpload: 'Upload image',
+    ucReportImageReplace: 'Replace image',
+    ucReportImageClear: 'Remove image',
+    ucReportImageError: 'Could not process the image.',
+    ucReportNeedPin: 'Place a marker on the map.',
+    ucReportNeedImage: 'Attach a document image.',
+    ucReportSubmit: 'Submit',
+    ucReportSending: 'Sending…',
+    ucReportSuccess: 'Submitted. An admin will review it in Reports.',
+    ucReportSessionError: 'Invalid session. Please sign in again.',
+    ucReportNetworkError: 'Network error. Please try again.',
+    ucReportSubmitError: 'Could not submit the report.',
     adminDashboardTitle: 'Admin panel',
     adminNavDashboard: 'Dashboard',
     adminNavRoutes: 'Fixed routes',
     adminReportsTitle: 'Reports',
-    adminReportsHint: 'KordBreach Documents points submitted by users.',
+    adminReportsHint: 'UC Document points submitted by users.',
     adminReportsFilter: 'Report status',
     adminReportsPending: 'Pending',
     adminReportsAccepted: 'Accepted',
     adminReportsRejected: 'Rejected',
     adminReportsRefresh: 'Refresh',
+    adminReportsDragHint: 'Drag the marker to reposition it before accepting',
     adminRefresh: 'Refresh',
     adminForceSync: 'Force sync',
     adminSyncing: 'Syncing…',
@@ -898,6 +980,10 @@ export const translations: Record<Lang, Translations> = {
     routesExtractTooltipHint: 'Map extract',
     adminRoutesTitle: 'Admin · Fixed route points',
     adminRoutesHint: 'Create and edit shared points. Stored on the server (Turso).',
+    adminRoutesImportMarkers: 'Refresh markers',
+    adminRoutesImportingMarkers: 'Refreshing markers…',
+    adminRoutesMarkersImported: (count) =>
+      `${count} new proposal(s) pending review in Reports.`,
     routeEnvironmentRegular: 'PVP Zone',
     routeEnvironmentSeasonal: 'Seasonal / Routes',
     routeEnvironmentHint: 'PVP Zone and Seasonal have separate maps. Routes shares data with Seasonal.',
@@ -919,15 +1005,10 @@ export const translations: Record<Lang, Translations> = {
     routesPointImageModal: 'Point image',
     adminMarkerType: 'Marker type',
     adminMarkerTypeDefault: 'Normal',
-    adminMarkerTypeKeyDocument: 'Key Document',
-    adminMarkerTypeKeyDocumentHint:
-      'KB pin with an optional label. The text appears above the image on hover and in the full view.',
-    adminMarkerTypeKeyDocumentUnderground: 'Underground KB',
-    adminMarkerTypeKeyDocumentUndergroundHint:
-      'Same Key Document, with an underground icon (down arrow).',
-    adminKeyDocumentLabelPlaceholder: '212 ROOM',
-    adminMarkerTypeQuestion: 'Question mark',
-    adminMarkerTypeQuestionHint: '? pin with no text. Hover still shows the image.',
+    adminMarkerTypeUcDocument: 'UC Document',
+    adminMarkerTypeUcDocumentHint:
+      'Blue UC pin with an optional label. The text appears above the image on hover and in the full view.',
+    adminUcDocumentLabelPlaceholder: '212 ROOM',
     adminSaveLabel: 'Save label',
     adminWorking: 'Saving…',
     adminDeletePoint: 'Delete fixed point',

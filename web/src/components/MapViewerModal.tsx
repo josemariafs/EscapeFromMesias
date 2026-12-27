@@ -13,8 +13,7 @@ import {
   allowsFixedPointLabel,
   DEFAULT_ROUTE_POINT_COLOR,
   isIconMarkerType,
-  isKeyDocumentMarkerType,
-  isUndergroundKeyDocumentMarkerType,
+  isUcDocumentMarkerType,
   markerTypeIconUrl,
   pointHasImage,
   type FixedMarkerType,
@@ -31,8 +30,8 @@ import {
 } from '../hooks/useMapPanZoom';
 import { RouteMapArrows } from './RouteMapArrows';
 import {
-  fixedMarkerLayerId,
   isExtractLayerVisible,
+  isFixedMarkerVisible,
   useFixedLayerVisibility,
 } from '../hooks/useFixedLayerVisibility';
 import { getMapZoneAnnotations, mapZoneAnnotationStyle } from '../utils/mapAnnotations';
@@ -144,9 +143,7 @@ function fitImageSize(
 }
 
 function markerTypeTitle(markerType: FixedMarkerType | undefined, t: Translations): string {
-  if (isUndergroundKeyDocumentMarkerType(markerType)) return t.adminMarkerTypeKeyDocumentUnderground;
-  if (isKeyDocumentMarkerType(markerType)) return t.adminMarkerTypeKeyDocument;
-  if (markerType === 'question') return t.adminMarkerTypeQuestion;
+  if (isUcDocumentMarkerType(markerType)) return t.adminMarkerTypeUcDocument;
   return t.adminMarkerTypeDefault;
 }
 
@@ -252,7 +249,7 @@ export function MapViewerModal({
   const visibleFixedPoints = useMemo(
     () =>
       fixedRoutePoints.filter(
-        (point) => fixedLayerVisibility[fixedMarkerLayerId(point.markerType)],
+        (point) => isFixedMarkerVisible(point.markerType, fixedLayerVisibility),
       ),
     [fixedRoutePoints, fixedLayerVisibility],
   );
@@ -282,6 +279,7 @@ export function MapViewerModal({
   const [imageModal, setImageModal] = useState<{
     src: string;
     label: string;
+    description: string;
     documentStyle: boolean;
   } | null>(null);
   const [imageTooltip, setImageTooltip] = useState<{
@@ -290,6 +288,7 @@ export function MapViewerModal({
     y: number;
     src: string;
     label: string;
+    description: string;
     documentStyle: boolean;
   } | null>(null);
   const imageWrapRef = useRef<HTMLDivElement>(null);
@@ -811,7 +810,7 @@ export function MapViewerModal({
                   if (!pos) return null;
                   const iconMarker = isIconMarkerType(point.markerType);
                   const iconUrl = markerTypeIconUrl(point.markerType);
-                  const documentStyle = isKeyDocumentMarkerType(point.markerType);
+                  const documentStyle = isUcDocumentMarkerType(point.markerType);
                   const imageCaption = imageCaptionForPoint(point);
                   const markerLabel = documentStyle
                     ? (point.label?.trim() || markerTypeTitle(point.markerType, t))
@@ -827,9 +826,7 @@ export function MapViewerModal({
                         'route-map-marker',
                         'route-map-marker--fixed',
                         iconMarker ? 'route-map-marker--icon' : '',
-                        point.markerType === 'question' ? 'route-map-marker--question' : '',
-                        documentStyle ? 'route-map-marker--kb' : '',
-                        isUndergroundKeyDocumentMarkerType(point.markerType) ? 'route-map-marker--kb-underground' : '',
+                        documentStyle ? 'route-map-marker--uc' : '',
                         pointHasImage(point) ? 'route-map-marker--has-image' : '',
                         isHovered ? 'route-map-marker--hovered' : '',
                       ].filter(Boolean).join(' ')}
@@ -864,6 +861,7 @@ export function MapViewerModal({
                             y: rect.top,
                             src,
                             label: imageCaption,
+                            description: point.description?.trim() || '',
                             documentStyle,
                           });
                         })();
@@ -882,6 +880,7 @@ export function MapViewerModal({
                           setImageModal({
                             src,
                             label: imageCaption,
+                            description: point.description?.trim() || '',
                             documentStyle,
                           });
                         })();
@@ -1427,7 +1426,7 @@ export function MapViewerModal({
             <header className="route-point-image-modal-header">
               <h3>
                 {imageModal.documentStyle
-                  ? (imageModal.label || t.adminMarkerTypeKeyDocument)
+                  ? (imageModal.label || t.adminMarkerTypeUcDocument)
                   : (imageModal.label || t.routesPointImageModal)}
               </h3>
               <button
@@ -1441,6 +1440,9 @@ export function MapViewerModal({
             <div className="route-point-image-modal-body">
               {imageModal.documentStyle && imageModal.label && (
                 <p className="route-point-image-modal-doc-title">{imageModal.label}</p>
+              )}
+              {imageModal.description && (
+                <p className="route-point-image-modal-doc-desc">{imageModal.description}</p>
               )}
               <img src={imageModal.src} alt={imageModal.label || t.routesPointImageModal} />
             </div>
@@ -1468,6 +1470,9 @@ export function MapViewerModal({
             <img src={imageTooltip.src} alt={imageTooltip.label} />
             {!imageTooltip.documentStyle && imageTooltip.label && (
               <span className="route-fixed-image-tooltip-label">{imageTooltip.label}</span>
+            )}
+            {imageTooltip.description && (
+              <span className="route-fixed-image-tooltip-desc">{imageTooltip.description}</span>
             )}
           </div>,
           document.body,

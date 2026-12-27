@@ -15,6 +15,7 @@ import { isValidMapKey } from '../_lib/maps.js';
 import {
   DEFAULT_FIXED_MARKER_TYPE,
   isLabellessMarkerType,
+  isRetiredMarkerType,
   normalizeMarkerType,
   resolveMarkerType,
 } from '../_lib/markers.js';
@@ -26,6 +27,7 @@ interface PatchBody {
   top?: number;
   color?: string;
   label?: string | null;
+  description?: string | null;
   imageUrl?: string | null;
   markerType?: string | null;
 }
@@ -46,11 +48,11 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
     if (req.method === 'GET') {
       const existing = await db.execute({
-        sql: `SELECT id, map_key, environment, left_pct, top_pct, color, label, image_url, marker_type, created_at, updated_at
+        sql: `SELECT id, map_key, environment, left_pct, top_pct, color, label, description, image_url, marker_type, created_at, updated_at
               FROM fixed_route_points WHERE id = ?`,
         args: [id],
       });
-      if (existing.rows.length === 0) {
+      if (existing.rows.length === 0 || isRetiredMarkerType((existing.rows[0] as unknown as FixedRoutePointRow).marker_type)) {
         applyCors(res);
         res.status(404).json({ error: 'Not found' });
         return;
@@ -86,11 +88,11 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
     if (req.method === 'PATCH') {
       const existing = await db.execute({
-        sql: `SELECT id, map_key, environment, left_pct, top_pct, color, label, image_url, marker_type, created_at, updated_at
+        sql: `SELECT id, map_key, environment, left_pct, top_pct, color, label, description, image_url, marker_type, created_at, updated_at
               FROM fixed_route_points WHERE id = ?`,
         args: [id],
       });
-      if (existing.rows.length === 0) {
+      if (existing.rows.length === 0 || isRetiredMarkerType((existing.rows[0] as unknown as FixedRoutePointRow).marker_type)) {
         applyCors(res);
         res.status(404).json({ error: 'Not found' });
         return;
@@ -105,6 +107,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       let topPct = current.top_pct;
       let color = current.color;
       let label = current.label;
+      let description = current.description;
       let imageUrl = current.image_url;
       let markerType = resolveMarkerType(current.marker_type);
 
@@ -173,6 +176,17 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       } else if (isLabellessMarkerType(markerType)) {
         label = null;
       }
+      if (body.description !== undefined) {
+        if (body.description == null || body.description === '') {
+          description = null;
+        } else if (typeof body.description === 'string') {
+          description = body.description.trim().slice(0, 2000) || null;
+        } else {
+          applyCors(res);
+          res.status(400).json({ error: 'Invalid description' });
+          return;
+        }
+      }
       if (body.imageUrl !== undefined) {
         const imageParsed = normalizeImageUrl(body.imageUrl);
         if (imageParsed.ok === false) {
@@ -186,9 +200,9 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       const now = new Date().toISOString();
       await db.execute({
         sql: `UPDATE fixed_route_points
-              SET map_key = ?, environment = ?, left_pct = ?, top_pct = ?, color = ?, label = ?, image_url = ?, marker_type = ?, updated_at = ?
+              SET map_key = ?, environment = ?, left_pct = ?, top_pct = ?, color = ?, label = ?, description = ?, image_url = ?, marker_type = ?, updated_at = ?
               WHERE id = ?`,
-        args: [mapKey, environment, leftPct, topPct, color, label, imageUrl, markerType, now, id],
+        args: [mapKey, environment, leftPct, topPct, color, label, description, imageUrl, markerType, now, id],
       });
 
       applyCors(res);
@@ -201,6 +215,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
           top_pct: topPct,
           color,
           label,
+          description,
           image_url: imageUrl,
           marker_type: markerType,
           created_at: current.created_at,

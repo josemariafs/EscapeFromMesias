@@ -8,7 +8,7 @@ src = Path(
     r"\c__Users_rames_AppData_Roaming_Cursor_User_workspaceStorage_fa189198fbab3af6926ca77b52a7bdf9"
     r"_images_image-fbecdc53-be60-4ee9-b131-093b3479ea2a.png"
 )
-dst = Path(__file__).resolve().parents[1] / "public" / "brand" / "pvp-seasonal-icon.png"
+dst = Path(__file__).resolve().parents[1] / "public" / "brand" / "untar-control-season-icon.png"
 
 
 def is_bg(r: int, g: int, b: int, a: int) -> bool:

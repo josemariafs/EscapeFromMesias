@@ -10,8 +10,8 @@ interface AppFooterProps {
   formatOnline: (n: number) => string;
   feedbackLabel: string;
   onOpenFeedback: () => void;
-  kbReportLabel: string;
-  onOpenKbReport: () => void;
+  ucReportLabel: string;
+  onOpenUcReport: () => void;
   lastUpdateLabel: string;
   logoutLabel: string;
   onLogout: () => void;
@@ -24,8 +24,8 @@ export function AppFooter({
   formatOnline,
   feedbackLabel,
   onOpenFeedback,
-  kbReportLabel,
-  onOpenKbReport,
+  ucReportLabel,
+  onOpenUcReport,
   lastUpdateLabel,
   logoutLabel,
   onLogout,
@@ -63,8 +63,8 @@ export function AppFooter({
           <button type="button" className="app-footer-link" onClick={onOpenFeedback}>
             {feedbackLabel}
           </button>
-          <button type="button" className="app-footer-link" onClick={onOpenKbReport}>
-            {kbReportLabel}
+          <button type="button" className="app-footer-link" onClick={onOpenUcReport}>
+            {ucReportLabel}
           </button>
           <button type="button" className="app-footer-link app-footer-link--danger" onClick={onLogout}>
             {logoutLabel}

@@ -1,15 +1,18 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import {
-  canRevealWeeklyCode,
+  canRevealWeeklyAudience,
   getRevealableWeeklyCode,
   getSpanishAuthWeekKey,
   hasSiteAccessPasswords,
+  isWeeklyAudience,
   resolveSiteSession,
+  type WeeklyAudience,
 } from '../_lib/auth.js';
 import { applyCors, handleOptions, readJsonBody } from '../_lib/http.js';
 
 interface DailyCodeBody {
   token?: string;
+  audience?: string;
 }
 
 /** Solo sesiones permanentes `public` y `mv` revelan el código de su audiencia. */
@@ -39,13 +42,18 @@ export default function handler(req: VercelRequest, res: VercelResponse) {
     return;
   }
 
-  if (!canRevealWeeklyCode(session.kind)) {
+  const rawAudience = typeof body.audience === 'string' ? body.audience.trim().toLowerCase() : '';
+  const audience: WeeklyAudience = isWeeklyAudience(rawAudience)
+    ? rawAudience
+    : (session.kind === 'mv' ? 'mv' : 'public');
+
+  if (!canRevealWeeklyAudience(session.kind, audience)) {
     applyCors(res);
     res.status(403).json({ error: 'Forbidden' });
     return;
   }
 
-  const code = getRevealableWeeklyCode(session.kind, now);
+  const code = getRevealableWeeklyCode(session.kind, now, audience);
   if (!code) {
     applyCors(res);
     res.status(503).json({ error: 'Weekly code is not configured' });
@@ -57,6 +65,7 @@ export default function handler(req: VercelRequest, res: VercelResponse) {
   res.status(200).json({
     ok: true,
     code,
+    audience,
     dayKey: weekKey,
     weekKey,
     rotatesAtHour: 5,

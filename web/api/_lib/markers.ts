@@ -1,37 +1,27 @@
-export const FIXED_MARKER_TYPES = ['default', 'kb-document', 'kb-underground', 'question'] as const;
+export const FIXED_MARKER_TYPES = ['default', 'uc-document'] as const;
 
-/** Valores legados aceptados en lectura/escritura y normalizados al canónico. */
-const LEGACY_MARKER_ALIASES: Record<string, FixedMarkerType> = {
-  kb: 'kb-document',
-};
+/** Tipos retirados (se ignoran en lectura). */
+export const RETIRED_MARKER_TYPES = ['kb', 'kb-document', 'kb-underground', 'question'] as const;
 
 export type FixedMarkerType = (typeof FIXED_MARKER_TYPES)[number];
 
 export const DEFAULT_FIXED_MARKER_TYPE: FixedMarkerType = 'default';
 
-/** Marcadores con icono propio (sin número/texto sobre el mapa). */
-export function isIconMarkerType(value: string | null | undefined): boolean {
-  return value === 'kb' || value === 'kb-document' || value === 'kb-underground' || value === 'question';
+export function isRetiredMarkerType(value: string | null | undefined): boolean {
+  if (!value) return false;
+  const trimmed = value.trim().toLowerCase();
+  return (RETIRED_MARKER_TYPES as readonly string[]).includes(trimmed);
 }
 
 /** Tipos que no permiten etiqueta persistida. */
-export function isLabellessMarkerType(value: string | null | undefined): boolean {
-  return value === 'question';
-}
-
-export function isKeyDocumentMarkerType(value: string | null | undefined): boolean {
-  return value === 'kb' || value === 'kb-document' || value === 'kb-underground';
+export function isLabellessMarkerType(_value: string | null | undefined): boolean {
+  return false;
 }
 
 export function resolveMarkerType(value: string | null | undefined): FixedMarkerType {
   if (!value) return DEFAULT_FIXED_MARKER_TYPE;
   const trimmed = value.trim().toLowerCase();
-  if (trimmed in LEGACY_MARKER_ALIASES) {
-    return LEGACY_MARKER_ALIASES[trimmed];
-  }
-  if ((FIXED_MARKER_TYPES as readonly string[]).includes(trimmed)) {
-    return trimmed as FixedMarkerType;
-  }
+  if (trimmed === 'uc-document') return 'uc-document';
   return DEFAULT_FIXED_MARKER_TYPE;
 }
 
@@ -50,9 +40,6 @@ export function normalizeMarkerType(value: unknown): {
     return { ok: false, error: 'Invalid markerType' };
   }
   const trimmed = value.trim().toLowerCase();
-  if (trimmed in LEGACY_MARKER_ALIASES) {
-    return { ok: true, value: LEGACY_MARKER_ALIASES[trimmed] };
-  }
   if ((FIXED_MARKER_TYPES as readonly string[]).includes(trimmed)) {
     return { ok: true, value: trimmed as FixedMarkerType };
   }
