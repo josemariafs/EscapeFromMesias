@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type UIEvent } from 'react';
 import { createPortal } from 'react-dom';
 import {
   NEGATIVE_PERKS,
@@ -89,9 +89,10 @@ function PerkCard({ perk, lang, selected, onToggle }: PerkCardProps) {
 interface SelectedPerkChipProps {
   perk: Perk;
   lang: Lang;
+  showDescription: boolean;
 }
 
-function SelectedPerkChip({ perk, lang }: SelectedPerkChipProps) {
+function SelectedPerkChip({ perk, lang, showDescription }: SelectedPerkChipProps) {
   const text = getPerkText(perk, lang);
   const [tooltip, setTooltip] = useState<{
     left: number;
@@ -119,7 +120,7 @@ function SelectedPerkChip({ perk, lang }: SelectedPerkChipProps) {
     <span
       role="listitem"
       tabIndex={0}
-      className={`calc-perks-selected-item calc-perks-selected-item--${perk.kind}`}
+      className={`calc-perks-selected-item calc-perks-selected-item--${perk.kind}${showDescription ? ' has-description' : ''}`}
       onMouseEnter={(event) => showTooltip(event.currentTarget)}
       onMouseLeave={() => setTooltip(null)}
       onFocus={(event) => showTooltip(event.currentTarget)}
@@ -132,9 +133,16 @@ function SelectedPerkChip({ perk, lang }: SelectedPerkChipProps) {
         loading="lazy"
         draggable={false}
       />
-      <span className="calc-perks-selected-name">{text.name}</span>
-      <span className="calc-perks-selected-points">
-        {formatSigned(perk.points)} pts
+      <span className="calc-perks-selected-body">
+        <span className="calc-perks-selected-head">
+          <span className="calc-perks-selected-name">{text.name}</span>
+          <span className="calc-perks-selected-points">
+            {formatSigned(perk.points)} pts
+          </span>
+        </span>
+        {showDescription && text.effects.length > 0 && (
+          <span className="calc-perks-selected-desc">{text.effects.join(' ')}</span>
+        )}
       </span>
       {tooltip
         ? createPortal(
@@ -160,14 +168,20 @@ function SelectedPerkChip({ perk, lang }: SelectedPerkChipProps) {
 interface PerkFooterProps {
   perks: Perk[];
   lang: Lang;
+  showDescriptions: boolean;
 }
 
-function PerkFooter({ perks, lang }: PerkFooterProps) {
+function PerkFooter({ perks, lang, showDescriptions }: PerkFooterProps) {
   if (perks.length === 0) return null;
   return (
     <div className="calc-perks-summary-footer" role="list">
       {perks.map((perk) => (
-        <SelectedPerkChip key={perk.id} perk={perk} lang={lang} />
+        <SelectedPerkChip
+          key={perk.id}
+          perk={perk}
+          lang={lang}
+          showDescription={showDescriptions}
+        />
       ))}
     </div>
   );
@@ -175,6 +189,11 @@ function PerkFooter({ perks, lang }: PerkFooterProps) {
 
 export function CalcPerksView({ t, lang }: { t: Translations; lang: Lang }) {
   const [selected, setSelected] = useState<Set<string>>(readSelected);
+  const [atTop, setAtTop] = useState(true);
+
+  const handleScroll = (event: UIEvent<HTMLDivElement>) => {
+    setAtTop(event.currentTarget.scrollTop <= 4);
+  };
 
   useEffect(() => {
     const onStorage = (event: StorageEvent) => {
@@ -236,7 +255,7 @@ export function CalcPerksView({ t, lang }: { t: Translations; lang: Lang }) {
   };
 
   return (
-    <div className="calc-perks-view">
+    <div className="calc-perks-view" onScroll={handleScroll}>
       <header className="calc-perks-head">
         <p className="calc-perks-eyebrow">UNTAR CONTROL · SEASON 2</p>
         <h1>{t.calcPerksTitle}</h1>
@@ -250,7 +269,11 @@ export function CalcPerksView({ t, lang }: { t: Translations; lang: Lang }) {
             <strong>{formatSigned(negativePoints)}</strong>
             <small>{negativeSelectedIds.size} {t.calcPerksSelected}</small>
           </div>
-          <PerkFooter perks={negativeSelectedPerks} lang={lang} />
+          <PerkFooter
+            perks={negativeSelectedPerks}
+            lang={lang}
+            showDescriptions={atTop}
+          />
         </article>
         <article className="calc-perks-summary-card calc-perks-summary-card--pos">
           <div className="calc-perks-summary-card-main">
@@ -258,7 +281,11 @@ export function CalcPerksView({ t, lang }: { t: Translations; lang: Lang }) {
             <strong>{formatSigned(positivePoints)}</strong>
             <small>{positiveSelectedIds.size} {t.calcPerksSelected}</small>
           </div>
-          <PerkFooter perks={positiveSelectedPerks} lang={lang} />
+          <PerkFooter
+            perks={positiveSelectedPerks}
+            lang={lang}
+            showDescriptions={atTop}
+          />
         </article>
         <div className="calc-perks-summary-tail">
           <article

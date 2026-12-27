@@ -8607,6 +8607,35 @@ table.task-table td.task-table-cell-trader {
   cursor: default;
 }
 
+.calc-perks-selected-item.has-description {
+  align-items: flex-start;
+  padding-top: 0.34rem;
+  padding-bottom: 0.36rem;
+}
+
+.calc-perks-selected-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.16rem;
+  min-width: 0;
+  flex: 1;
+}
+
+.calc-perks-selected-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.45rem;
+  min-width: 0;
+}
+
+.calc-perks-selected-desc {
+  font-size: 0.68rem;
+  line-height: 1.35;
+  color: var(--text-muted);
+  white-space: normal;
+}
+
 .calc-perks-selected-item--positive {
   --perk-accent: var(--perks-pos);
   background: linear-gradient(90deg, rgba(147, 184, 90, 0.16), rgba(147, 184, 90, 0.03));
