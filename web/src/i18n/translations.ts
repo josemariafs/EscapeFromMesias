@@ -13,15 +13,37 @@ export interface Translations {
   homeCardPvp: string;
   homeCardSeasonal: string;
   homeCardPerks: string;
+  homeCardGoals: string;
   homeCardAdmin: string;
   homeCardTagRoutes: string;
   homeCardTagRegular: string;
   homeCardTagSeasonal: string;
   homeCardTagPerks: string;
+  homeCardTagGoals: string;
   homeCardTagAdmin: string;
   homeAdminCodePublic: string;
   homeAdminCodeMv: string;
   homePerksHint: string;
+  homeGoalsHint: string;
+  goalsTitle: string;
+  goalsHint: string;
+  goalsColor: string;
+  goalsClear: string;
+  goalsOpenPvp: string;
+  goalsOpenSeason: string;
+  goalsModeLabel: string;
+  goalsOpenMissions: (mode: string) => string;
+  goalsTasksCount: (count: number) => string;
+  goalsTreesTitle: string;
+  goalsNoSelection: string;
+  goalsNoTasks: string;
+  goalsProgress: (completed: number, total: number) => string;
+  goalsTreeHint: string;
+  goalsZoomControls: string;
+  goalsZoomIn: string;
+  goalsZoomOut: string;
+  goalsZoomReset: string;
+  goalsZoomHint: string;
   calcPerksTitle: string;
   calcPerksHint: string;
   calcPerksSummaryLabel: string;
@@ -34,6 +56,15 @@ export interface Translations {
   calcPerksClear: string;
   calcPerksNegHint: string;
   calcPerksPosHint: string;
+  calcPerksAchievements: string;
+  calcPerksAchievementsHint: string;
+  calcPerksAchievementsShow: string;
+  calcPerksAchievementsHide: string;
+  calcPerksAchievementBlocked: (names: string) => string;
+  calcPerksAchievementSelected: string;
+  calcPerksConflictBlocked: (names: string) => string;
+  calcPerksAchievementsAvailable: string;
+  calcPerksAchievementsNoneAvailable: string;
   seasonStartNoticeTitle: string;
   seasonStartNoticeBody: string;
   seasonStartNoticeSteamLabel: string;
@@ -357,15 +388,39 @@ export const translations: Record<Lang, Translations> = {
     homeCardPvp: 'PvP Zone',
     homeCardSeasonal: 'PvP Season',
     homeCardPerks: 'Calc Perks',
+    homeCardGoals: 'Objetivos',
     homeCardAdmin: 'Admin',
     homeCardTagRoutes: 'MAPS',
     homeCardTagRegular: 'REGULAR',
     homeCardTagSeasonal: 'SEASONAL',
     homeCardTagPerks: 'PERKS',
+    homeCardTagGoals: 'GOALS',
     homeCardTagAdmin: 'PANEL',
     homeAdminCodePublic: 'Código PUBLIC',
     homeAdminCodeMv: 'Código MV',
     homePerksHint: 'Calcula el balance de perks positivos y negativos de Untar Control.',
+    homeGoalsHint: 'Selecciona objetivos y resalta las misiones necesarias en PVP y Season.',
+    goalsTitle: 'Objetivos',
+    goalsHint:
+      'Elige uno o varios objetivos y un color. Las misiones necesarias se marcarán con ese color en las vistas de misiones PVP y Season.',
+    goalsColor: 'Color',
+    goalsClear: 'Limpiar objetivos',
+    goalsOpenPvp: 'Ir a misiones PVP',
+    goalsOpenSeason: 'Ir a misiones Season',
+    goalsModeLabel: 'Modo de juego',
+    goalsOpenMissions: (mode) => `Ir a misiones ${mode}`,
+    goalsTasksCount: (count) => `${count} misiones`,
+    goalsTreesTitle: 'Árboles de objetivos',
+    goalsNoSelection: 'Selecciona al menos un objetivo para ver el árbol completo de misiones.',
+    goalsNoTasks: 'No se han encontrado las misiones de este objetivo en el modo actual.',
+    goalsProgress: (completed, total) => `${completed} / ${total} completadas`,
+    goalsTreeHint:
+      'Las misiones anidadas son requisitos previos: completa primero las inferiores hasta llegar al objetivo.',
+    goalsZoomControls: 'Controles de zoom del árbol',
+    goalsZoomIn: 'Acercar',
+    goalsZoomOut: 'Alejar',
+    goalsZoomReset: 'Restablecer zoom',
+    goalsZoomHint: 'Arrastra para mover · Ctrl + rueda para hacer zoom',
     calcPerksTitle: 'Calc Perks',
     calcPerksHint:
       'Selecciona perks negativos y positivos para calcular tu balance. Los negativos suman puntos; los positivos restan.',
@@ -379,6 +434,16 @@ export const translations: Record<Lang, Translations> = {
     calcPerksClear: 'Limpiar selección',
     calcPerksNegHint: 'Te penalizan y suman puntos.',
     calcPerksPosHint: 'Te benefician y restan puntos.',
+    calcPerksAchievements: 'Logros',
+    calcPerksAchievementsHint:
+      'Pulsa un logro para planificarlo y añadir automáticamente los perks necesarios; vuelve a pulsarlo para deseleccionarlo. Los logros en gris están bloqueados por tu selección actual.',
+    calcPerksAchievementsShow: 'Mostrar logros',
+    calcPerksAchievementsHide: 'Ocultar logros',
+    calcPerksAchievementBlocked: (names) => `Bloqueado por: ${names}`,
+    calcPerksAchievementSelected: 'Seleccionado',
+    calcPerksConflictBlocked: (names) => `Incompatible con: ${names}`,
+    calcPerksAchievementsAvailable: 'Logros que puedes conseguir con esta configuración',
+    calcPerksAchievementsNoneAvailable: 'Ninguno con la selección actual.',
     seasonStartNoticeTitle: 'Antes de empezar la season',
     seasonStartNoticeBody:
       'Los gorditos recomendamos que vacies tu carpeta de logs antes de comenzar a jugar la season, para evitar problemas de rastreamiento de misiones. La ruta por defecto es:',
@@ -768,15 +833,39 @@ export const translations: Record<Lang, Translations> = {
     homeCardPvp: 'PvP Zone',
     homeCardSeasonal: 'PvP Season',
     homeCardPerks: 'Calc Perks',
+    homeCardGoals: 'Goals',
     homeCardAdmin: 'Admin',
     homeCardTagRoutes: 'MAPS',
     homeCardTagRegular: 'REGULAR',
     homeCardTagSeasonal: 'SEASONAL',
     homeCardTagPerks: 'PERKS',
+    homeCardTagGoals: 'GOALS',
     homeCardTagAdmin: 'PANEL',
     homeAdminCodePublic: 'PUBLIC code',
     homeAdminCodeMv: 'MV code',
     homePerksHint: 'Calculate the balance of positive and negative perks for Untar Control.',
+    homeGoalsHint: 'Select goals and highlight the required quests in PVP and Season.',
+    goalsTitle: 'Goals',
+    goalsHint:
+      'Pick one or more goals and a colour. Required quests will be highlighted with that colour in PVP and Season mission views.',
+    goalsColor: 'Colour',
+    goalsClear: 'Clear goals',
+    goalsOpenPvp: 'Go to PVP missions',
+    goalsOpenSeason: 'Go to Season missions',
+    goalsModeLabel: 'Game mode',
+    goalsOpenMissions: (mode) => `Go to ${mode} missions`,
+    goalsTasksCount: (count) => `${count} quests`,
+    goalsTreesTitle: 'Goal trees',
+    goalsNoSelection: 'Select at least one goal to see the full quest tree.',
+    goalsNoTasks: 'No quests were found for this goal in the current mode.',
+    goalsProgress: (completed, total) => `${completed} / ${total} completed`,
+    goalsTreeHint:
+      'Nested quests are prerequisites: complete the lower ones first until you reach the goal.',
+    goalsZoomControls: 'Tree zoom controls',
+    goalsZoomIn: 'Zoom in',
+    goalsZoomOut: 'Zoom out',
+    goalsZoomReset: 'Reset zoom',
+    goalsZoomHint: 'Drag to pan · Ctrl + wheel to zoom',
     calcPerksTitle: 'Calc Perks',
     calcPerksHint:
       'Select negative and positive perks to calculate your balance. Negatives add points; positives deduct them.',
@@ -790,6 +879,16 @@ export const translations: Record<Lang, Translations> = {
     calcPerksClear: 'Clear selection',
     calcPerksNegHint: 'They handicap you and add points.',
     calcPerksPosHint: 'They benefit you and deduct points.',
+    calcPerksAchievements: 'Achievements',
+    calcPerksAchievementsHint:
+      'Click an achievement to plan it and automatically add the required perks; click again to deselect it. Grey achievements are blocked by your current selection.',
+    calcPerksAchievementsShow: 'Show achievements',
+    calcPerksAchievementsHide: 'Hide achievements',
+    calcPerksAchievementBlocked: (names) => `Blocked by: ${names}`,
+    calcPerksAchievementSelected: 'Selected',
+    calcPerksConflictBlocked: (names) => `Incompatible with: ${names}`,
+    calcPerksAchievementsAvailable: 'Achievements you can get with this loadout',
+    calcPerksAchievementsNoneAvailable: 'None with the current selection.',
     seasonStartNoticeTitle: 'Before you start the season',
     seasonStartNoticeBody:
       'The gorditos recommend that you empty your logs folder before you start playing the season, to avoid quest tracking issues. The default path is:',

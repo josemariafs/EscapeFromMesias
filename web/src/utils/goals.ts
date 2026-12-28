@@ -1,0 +1,243 @@
+import dagre from '@dagrejs/dagre';
+import type { Task } from '../types';
+import { GOAL_BY_ID, type GoalDefinition } from '../data/goals';
+import kappaGraph from '../data/kappaGraph.json';
+import lightkeeperGraph from '../data/lightkeeperGraph.json';
+
+const KAPPA_GRAPH = kappaGraph as unknown as {
+  collectorId: string | null;
+  nodeIds: string[];
+  edges: [string, string][];
+};
+
+export interface StaticGoalTask {
+  id: string;
+  name: { es: string; en: string };
+  trader: {
+    id: string;
+    normalizedName: string;
+    name: { es: string; en: string };
+  };
+}
+
+const LIGHTKEEPER_GRAPH = lightkeeperGraph as unknown as {
+  targetId: string | null;
+  nodeIds: string[];
+  edges: [string, string][];
+  fallbackTasks: Record<string, StaticGoalTask>;
+};
+
+function getPrerequisiteIds(task: Task): string[] {
+  const ids: string[] = [];
+  for (const req of task.taskRequirements ?? []) {
+    if (!req.task?.id) continue;
+    const statuses = req.status ?? [];
+    if (statuses.length === 0 || statuses.includes('complete')) {
+      ids.push(req.task.id);
+    }
+  }
+  return ids;
+}
+
+function getTargetTaskIds(goal: GoalDefinition, tasks: Task[]): string[] {
+  const resolver = goal.resolver;
+  if (resolver.type === 'kappa') {
+    const collector = tasks.filter((task) => task.normalizedName === 'collector');
+    if (collector.length > 0) return collector.map((task) => task.id);
+    return tasks.filter((task) => task.kappaRequired).map((task) => task.id);
+  }
+  if (resolver.type === 'task') {
+    return tasks
+      .filter((task) => task.normalizedName === resolver.normalizedName)
+      .map((task) => task.id);
+  }
+  if (resolver.type === 'lightkeeper') {
+    return [];
+  }
+  if (resolver.type === 'rewardItem') {
+    return tasks
+      .filter((task) =>
+        (task.finishRewards?.items ?? []).some((reward) => reward.item.id === resolver.itemId),
+      )
+      .map((task) => task.id);
+  }
+  return tasks
+    .filter((task) => resolver.normalizedNames.includes(task.normalizedName))
+    .map((task) => task.id);
+}
+
+function getStaticGoalGraph(goal: GoalDefinition): {
+  nodeIds: string[];
+  edges: [string, string][];
+} | null {
+  if (goal.resolver.type === 'kappa') return KAPPA_GRAPH;
+  if (goal.resolver.type === 'lightkeeper') return LIGHTKEEPER_GRAPH;
+  return null;
+}
+
+export function getGoalStaticTask(goalId: string, taskId: string): StaticGoalTask | null {
+  const goal = GOAL_BY_ID.get(goalId);
+  if (!goal || goal.resolver.type !== 'lightkeeper') return null;
+  return LIGHTKEEPER_GRAPH.fallbackTasks[taskId] ?? null;
+}
+
+function getKappaNodeIds(tasks: Task[]): Set<string> | null {
+  const taskIds = new Set(tasks.map((task) => task.id));
+  const present = KAPPA_GRAPH.nodeIds.filter((id) => taskIds.has(id));
+  if (present.length === 0) return null;
+  return new Set(present);
+}
+
+export function resolveGoalTaskIds(goalId: string, tasks: Task[]): Set<string> {
+  const goal = GOAL_BY_ID.get(goalId);
+  if (!goal) return new Set();
+  if (goal.resolver.type === 'kappa') {
+    const kappaIds = getKappaNodeIds(tasks);
+    if (kappaIds) return kappaIds;
+  }
+  if (goal.resolver.type === 'lightkeeper') {
+    return new Set(LIGHTKEEPER_GRAPH.nodeIds);
+  }
+  const tasksById = new Map(tasks.map((task) => [task.id, task]));
+  const result = new Set<string>();
+  const walk = (taskId: string) => {
+    if (result.has(taskId)) return;
+    const task = tasksById.get(taskId);
+    if (!task) return;
+    result.add(taskId);
+    for (const prerequisiteId of getPrerequisiteIds(task)) {
+      walk(prerequisiteId);
+    }
+  };
+  for (const targetId of getTargetTaskIds(goal, tasks)) {
+    walk(targetId);
+  }
+  return result;
+}
+
+export function resolveGoalsTaskIds(goalIds: string[], tasks: Task[]): Set<string> {
+  const result = new Set<string>();
+  for (const goalId of goalIds) {
+    for (const taskId of resolveGoalTaskIds(goalId, tasks)) {
+      result.add(taskId);
+    }
+  }
+  return result;
+}
+
+export interface GoalGraphNode {
+  id: string;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+export interface GoalGraphEdge {
+  from: string;
+  to: string;
+  points: { x: number; y: number }[];
+}
+
+export interface GoalGraphLayout {
+  nodes: GoalGraphNode[];
+  edges: GoalGraphEdge[];
+  width: number;
+  height: number;
+}
+
+const GOAL_NODE_WIDTH = 188;
+const GOAL_NODE_HEIGHT = 60;
+
+function getGoalGraphEdges(
+  goal: GoalDefinition,
+  tasks: Task[],
+  nodeIds: Set<string>,
+): Array<[string, string]> {
+  const staticGraph = getStaticGoalGraph(goal);
+  if (staticGraph) {
+    const fromStatic = staticGraph.edges.filter(
+      ([from, to]) => nodeIds.has(from) && nodeIds.has(to),
+    );
+    if (fromStatic.length > 0) return fromStatic;
+  }
+  const tasksById = new Map(tasks.map((task) => [task.id, task]));
+  const edges: Array<[string, string]> = [];
+  for (const id of nodeIds) {
+    const task = tasksById.get(id);
+    if (!task) continue;
+    for (const prerequisiteId of getPrerequisiteIds(task)) {
+      if (nodeIds.has(prerequisiteId)) {
+        edges.push([id, prerequisiteId]);
+      }
+    }
+  }
+  return edges;
+}
+
+export function layoutGoalGraph(goalId: string, tasks: Task[]): GoalGraphLayout | null {
+  const goal = GOAL_BY_ID.get(goalId);
+  if (!goal) return null;
+  const nodeIds = resolveGoalTaskIds(goalId, tasks);
+  if (nodeIds.size === 0) return null;
+
+  const edges = getGoalGraphEdges(goal, tasks, nodeIds);
+  const g = new dagre.graphlib.Graph();
+  g.setDefaultEdgeLabel(() => ({}));
+  g.setGraph({
+    rankdir: 'TB',
+    nodesep: 18,
+    ranksep: 46,
+    marginx: 20,
+    marginy: 20,
+  });
+  for (const id of nodeIds) {
+    g.setNode(id, { width: GOAL_NODE_WIDTH, height: GOAL_NODE_HEIGHT });
+  }
+  for (const [from, to] of edges) {
+    g.setEdge(from, to);
+  }
+  dagre.layout(g);
+
+  let minX = Infinity;
+  let maxX = -Infinity;
+  let maxY = -Infinity;
+  const nodes: GoalGraphNode[] = [];
+  for (const id of nodeIds) {
+    const pos = g.node(id);
+    if (!pos) continue;
+    const x = pos.x - GOAL_NODE_WIDTH / 2;
+    const y = pos.y - GOAL_NODE_HEIGHT / 2;
+    minX = Math.min(minX, x);
+    maxX = Math.max(maxX, x + GOAL_NODE_WIDTH);
+    maxY = Math.max(maxY, y + GOAL_NODE_HEIGHT);
+    nodes.push({ id, x, y, width: GOAL_NODE_WIDTH, height: GOAL_NODE_HEIGHT });
+  }
+  if (nodes.length === 0) return null;
+
+  const padX = 28;
+  const shiftedNodes = nodes.map((node) => ({
+    ...node,
+    x: node.x - minX + padX,
+  }));
+  const shiftedEdges: GoalGraphEdge[] = edges
+    .map(([from, to]) => {
+      const edgeData = g.edge(from, to);
+      return {
+        from,
+        to,
+        points: (edgeData?.points ?? []).map((point: { x: number; y: number }) => ({
+          x: point.x - minX + padX,
+          y: point.y,
+        })),
+      };
+    })
+    .filter((edge) => edge.points.length > 0);
+
+  return {
+    nodes: shiftedNodes,
+    edges: shiftedEdges,
+    width: Math.max(maxX - minX + padX * 2, 320),
+    height: Math.max(maxY + 52, GOAL_NODE_HEIGHT + 48),
+  };
+}

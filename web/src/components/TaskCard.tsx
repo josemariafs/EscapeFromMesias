@@ -4,6 +4,7 @@ import type { Translations } from '../i18n/translations';
 import { getTraderImagePath } from '../utils/traderImages';
 import { getQuestItemRequirements, getRequiredLoyaltyLevel } from '../utils/unlock';
 import { getMapGroupLabel } from '../utils/maps';
+import { useGoalHighlight } from '../context/GoalsContext';
 
 interface TaskCardProps {
   task: Task;
@@ -35,9 +36,14 @@ export function TaskCard({
   const requiredItems = getQuestItemRequirements(task);
   const traderImage = getTraderImagePath(task.trader);
   const loyaltyLevel = getRequiredLoyaltyLevel(task);
+  const goalHighlight = useGoalHighlight();
+  const goalHighlighted = goalHighlight.taskIds.has(task.id);
 
-  const cardStyle = traderImage
-    ? ({ '--trader-image': `url("${traderImage}")` } as CSSProperties)
+  const cardStyle = traderImage || goalHighlighted
+    ? ({
+        ...(traderImage ? { '--trader-image': `url("${traderImage}")` } : {}),
+        ...(goalHighlighted ? { '--goal-color': goalHighlight.color } : {}),
+      } as CSSProperties)
     : undefined;
 
   const isCollector =
@@ -45,7 +51,7 @@ export function TaskCard({
 
   return (
     <article
-      className={`task-card state-${state}${selected ? ' selected' : ''}${traderImage ? ' has-trader-bg' : ''}${isCollector ? ' task-card-collector' : ''}`}
+      className={`task-card state-${state}${selected ? ' selected' : ''}${traderImage ? ' has-trader-bg' : ''}${isCollector ? ' task-card-collector' : ''}${goalHighlighted ? ' is-goal-highlighted' : ''}`}
       style={cardStyle}
       aria-label={`${task.name} — ${t.state[state]}`}
       onClick={onSelect}

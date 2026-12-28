@@ -2,6 +2,10 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ActiveTasksView } from './components/ActiveTasksView';
 import { AppFooter } from './components/AppFooter';
 import { CalcPerksView } from './components/CalcPerksView';
+import { GoalsView } from './components/GoalsView';
+import { GoalHighlightProvider } from './context/GoalsContext';
+import { useAdminGoals } from './hooks/useAdminGoals';
+import { resolveGoalsTaskIds } from './utils/goals';
 import { UcDocumentReportModal } from './components/UcDocumentReportModal';
 import { DataSourceControl } from './components/DataSourceControl';
 import { CrtViewTransition } from './components/CrtViewTransition';
@@ -37,7 +41,7 @@ import { storylineData } from './utils/storylineData';
 import { recalculateStates, sortTasksForDisplay } from './utils/unlock';
 import { isStoryApiTask } from './utils/taskCategory';
 import { ANY_MAP_ID, getMapGroupKey, getMapGroupLabel, getTaskMaps } from './utils/maps';
-import { MIN_VALID_TASK_COUNT } from './types';
+import { MIN_VALID_TASK_COUNT, type GameMode } from './types';
 import type { RouteEnvironment } from './types/routes';
 import {
   flushUsageEvents,
@@ -47,7 +51,7 @@ import {
 } from './utils/usageAnalytics';
 import './App.css';
 
-type AppUsage = 'home' | 'quests' | 'routes' | 'perks';
+type AppUsage = 'home' | 'quests' | 'routes' | 'perks' | 'goals';
 type ViewTab = 'all' | 'active' | 'completed';
 type AllQuestTab = 'story' | 'side';
 
@@ -73,10 +77,15 @@ export default function App() {
   const [feedbackOpen, setFeedbackOpen] = useState(false);
   const [ucReportOpen, setUcReportOpen] = useState(false);
   const [seasonStartNoticeOpen, setSeasonStartNoticeOpen] = useState(false);
+  const adminGoals = useAdminGoals();
   /** Routes y Seasonal comparten mapas; PVP Zone (regular) tiene los suyos. */
   const routeEnvironment: RouteEnvironment =
     appUsage === 'routes' || gameMode === 'seasonal' ? 'seasonal' : 'regular';
   const { tasks, loading, error, usingStaleCache, apiError, reload } = useTasks(lang, gameMode);
+  const highlightedGoalTaskIds = useMemo(
+    () => resolveGoalsTaskIds(adminGoals.goalIds, tasks),
+    [adminGoals.goalIds, tasks],
+  );
   const {
     progress,
     traders,
@@ -257,6 +266,7 @@ export default function App() {
   const isRoutesUsage = appUsage === 'routes';
   const isQuestsUsage = appUsage === 'quests';
   const isPerksUsage = appUsage === 'perks';
+  const isGoalsUsage = appUsage === 'goals';
   const isStoryTab = isQuestsUsage && viewTab === 'all' && allQuestTab === 'story';
   const isSideTableView = isQuestsUsage && isTableView && viewTab === 'all' && allQuestTab === 'side';
   const isActiveTableView =
@@ -410,6 +420,13 @@ export default function App() {
         setAppUsage('perks');
         return;
       }
+      if (choice === 'goals') {
+        if (!canAccessAdmin) return;
+        setSelectedRouteMapKey(null);
+        setSelectedId(null);
+        setAppUsage('goals');
+        return;
+      }
       setGameMode(choice === 'seasonal' ? 'seasonal' : 'regular');
       // PVP Regular / Seasonal: Logs es la fuente por defecto al entrar.
       setDataSource('logs');
@@ -462,7 +479,17 @@ export default function App() {
     </>
   );
 
-  if (isQuestsUsage && loading) {
+  const handleOpenMissionsFromGoals = (mode: GameMode) => {
+    transitionTo(() => {
+      setGameMode(mode);
+      setDataSource('logs');
+      setViewTab('active');
+      setSelectedId(null);
+      setAppUsage('quests');
+    });
+  };
+
+  if ((isQuestsUsage || isGoalsUsage) && loading) {
     return (
       <div className="app loading-screen">
         <div className="loader" />
@@ -503,6 +530,9 @@ export default function App() {
   }
 
   return (
+    <GoalHighlightProvider
+      value={{ taskIds: highlightedGoalTaskIds, color: adminGoals.color }}
+    >
     <div
       className={[
         'app',
@@ -750,7 +780,7 @@ export default function App() {
         />
       )}
 
-      <main className={`main-layout${isRoutesUsage || isHome || isPerksUsage ? ' main-layout--routes' : ''}`}>
+      <main className={`main-layout${isRoutesUsage || isHome || isPerksUsage || isGoalsUsage ? ' main-layout--routes' : ''}`}>
         {isHome ? (
           <HomeUsageScreen
             t={getTranslations('en')}
@@ -758,6 +788,21 @@ export default function App() {
             canRevealDailyCode={canRevealDailyCode}
             canAccessAdmin={canAccessAdmin}
             logoSrc={brandLogoSrc}
+          />
+        ) : isGoalsUsage ? (
+          <GoalsView
+            t={t}
+            lang={lang}
+            tasks={tasks}
+            taskStates={effectiveTaskStates}
+            gameMode={gameMode}
+            goalIds={adminGoals.goalIds}
+            color={adminGoals.color}
+            onToggleGoal={adminGoals.toggleGoal}
+            onChangeColor={adminGoals.setColor}
+            onClearGoals={adminGoals.clearGoals}
+            onChangeGameMode={setGameMode}
+            onOpenMissions={handleOpenMissionsFromGoals}
           />
         ) : isPerksUsage ? (
           <CalcPerksView t={t} lang={lang} />
@@ -1089,5 +1134,6 @@ export default function App() {
         t={t}
       />
     </div>
+    </GoalHighlightProvider>
   );
 }

@@ -1074,8 +1074,8 @@ body {
 }
 
 .home-usage-strip--with-admin {
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  width: min(86rem, 100%);
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  width: min(104rem, 100%);
 }
 
 a.home-usage-card {
@@ -3614,6 +3614,13 @@ button.route-map-marker {
   box-shadow: 0 0 0 1px var(--accent-dim), 0 6px 18px rgba(0, 0, 0, 0.45);
 }
 
+.task-card.is-goal-highlighted {
+  border-color: var(--goal-color, #e6a817);
+  box-shadow:
+    inset 0 0 0 2px var(--goal-color, #e6a817),
+    0 0 18px color-mix(in srgb, var(--goal-color, #e6a817) 35%, transparent);
+}
+
 .task-card.state-locked {
   opacity: 0.65;
 }
@@ -4820,6 +4827,14 @@ table.task-table td.task-table-cell-items {
 .task-table-row.state-locked td:first-child { box-shadow: inset 3px 0 0 var(--locked); }
 .task-table-row.state-failed td:first-child { box-shadow: inset 3px 0 0 var(--danger); }
 .task-table-row.selected td:first-child { box-shadow: inset 4px 0 0 var(--accent); }
+
+.task-table-row.is-goal-highlighted td {
+  background: color-mix(in srgb, var(--goal-color, #e6a817) 12%, transparent);
+}
+
+.task-table-row.is-goal-highlighted td:first-child {
+  box-shadow: inset 3px 0 0 var(--goal-color, #e6a817);
+}
 
 .task-table-col-trader {
   width: 88px;
@@ -8417,6 +8432,39 @@ table.task-table td.task-table-cell-trader {
   margin-bottom: 0.85rem;
 }
 
+.calc-perks-head-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.calc-perks-achievements-toggle {
+  appearance: none;
+  padding: 0.42rem 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: linear-gradient(180deg, rgba(30, 32, 36, 0.95), rgba(14, 14, 16, 0.98));
+  color: var(--text-muted);
+  font: inherit;
+  font-size: 0.76rem;
+  font-weight: 650;
+  cursor: pointer;
+  transition: border-color 0.15s, color 0.15s, background 0.15s;
+}
+
+.calc-perks-achievements-toggle:hover {
+  border-color: var(--accent-dim);
+  color: var(--text);
+}
+
+.calc-perks-achievements-toggle.is-active {
+  border-color: rgba(201, 162, 39, 0.55);
+  background: rgba(201, 162, 39, 0.12);
+  color: #f0d56a;
+}
+
 .calc-perks-eyebrow {
   margin: 0 0 0.2rem;
   font-size: 0.68rem;
@@ -8449,6 +8497,10 @@ table.task-table td.task-table-cell-trader {
   grid-template-columns: minmax(0, 42fr) minmax(0, 42fr) minmax(0, 16fr);
   gap: 0.45rem;
   align-items: start;
+  max-height: min(50dvh, calc(100dvh - var(--header-height) - var(--footer-height) - 1.5rem));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
   margin: 0 auto 0.75rem;
   padding: 0 0 0.4rem;
   background: rgba(10, 10, 11, 0.94);
@@ -8515,6 +8567,14 @@ table.task-table td.task-table-cell-trader {
 }
 
 .calc-perks-summary-tail {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.45rem;
+  min-width: 0;
+}
+
+.calc-perks-summary-tail-row {
   display: flex;
   align-items: center;
   gap: 0.45rem;
@@ -8718,6 +8778,234 @@ table.task-table td.task-table-cell-trader {
   align-items: start;
 }
 
+.calc-perks-columns--with-achievements {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.calc-perks-column--achievements {
+  --perk-accent: #d7b74b;
+}
+
+.calc-perks-column--achievements .calc-perks-col-head {
+  background: linear-gradient(90deg, rgba(215, 183, 75, 0.18), rgba(215, 183, 75, 0.02));
+}
+
+.calc-perks-achievements-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 0.45rem 0.55rem 0.55rem;
+}
+
+.calc-perk-achievement {
+  appearance: none;
+  display: grid;
+  grid-template-columns: 2.75rem minmax(0, 1fr);
+  gap: 0.65rem;
+  align-items: start;
+  width: 100%;
+  padding: 0.58rem 0.65rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg-card);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s, opacity 0.15s;
+}
+
+.calc-perk-achievement-icon {
+  display: block;
+  width: 2.75rem;
+  height: 2.75rem;
+  object-fit: contain;
+  filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.55));
+}
+
+.calc-perk-achievement-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.28rem;
+  min-width: 0;
+}
+
+.calc-perk-achievement:hover:not(:disabled) {
+  border-color: #d7b74b;
+  background: var(--bg-hover);
+}
+
+.calc-perk-achievement:focus-visible {
+  outline: 2px solid #d7b74b;
+  outline-offset: 1px;
+}
+
+.calc-perk-achievement.is-planned {
+  border-color: rgba(215, 183, 75, 0.8);
+  background: linear-gradient(90deg, rgba(215, 183, 75, 0.16), rgba(215, 183, 75, 0.03));
+  box-shadow: inset 3px 0 0 #d7b74b;
+}
+
+.calc-perk-achievement.is-blocked {
+  opacity: 0.42;
+  filter: grayscale(1);
+  cursor: not-allowed;
+}
+
+.calc-perk-achievement.is-blocked:not(:disabled) {
+  cursor: pointer;
+}
+
+.calc-perk-achievement-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.calc-perk-achievement-name {
+  font-size: 0.82rem;
+  font-weight: 750;
+  line-height: 1.2;
+  color: var(--text);
+}
+
+.calc-perk-achievement-badge {
+  flex-shrink: 0;
+  padding: 0.08rem 0.4rem;
+  border: 1px solid rgba(147, 184, 90, 0.65);
+  border-radius: 999px;
+  font-size: 0.62rem;
+  font-weight: 700;
+  color: var(--perks-pos);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.calc-perk-achievement-desc {
+  font-size: 0.72rem;
+  line-height: 1.4;
+  color: var(--text-muted);
+}
+
+.calc-perk-achievement-blocked {
+  font-size: 0.66rem;
+  line-height: 1.3;
+  color: var(--perks-neg);
+}
+
+.calc-perks-achievable {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem 0.65rem;
+  width: 100%;
+  padding: 0.45rem 0.6rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: rgba(14, 16, 19, 0.72);
+}
+
+.calc-perks-summary-tail .calc-perks-achievable {
+  flex-direction: column;
+  flex-wrap: nowrap;
+  align-items: stretch;
+  gap: 0.35rem;
+  min-width: 0;
+  margin: 0;
+  padding: 0.42rem 0.48rem 0.48rem;
+}
+
+.calc-perks-summary-tail .calc-perks-achievable-list {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.28rem;
+}
+
+.calc-perks-summary-tail .calc-perks-achievable-item {
+  width: 100%;
+  box-sizing: border-box;
+  border-radius: var(--radius);
+  white-space: normal;
+  line-height: 1.25;
+}
+
+.calc-perks-summary-tail .calc-perks-achievable-label {
+  font-size: 0.6rem;
+  line-height: 1.3;
+}
+
+.calc-perks-achievable-head {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  flex-shrink: 0;
+}
+
+.calc-perks-achievable-label {
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.calc-perks-achievable-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.25rem;
+  height: 1.25rem;
+  padding: 0 0.3rem;
+  border: 1px solid rgba(215, 183, 75, 0.45);
+  border-radius: 999px;
+  font-size: 0.66rem;
+  font-weight: 800;
+  color: #f0d56a;
+  background: rgba(215, 183, 75, 0.1);
+}
+
+.calc-perks-achievable-list {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+  min-width: 0;
+  flex: 1;
+}
+
+.calc-perks-achievable-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.16rem 0.5rem 0.16rem 0.2rem;
+  border: 1px solid rgba(147, 184, 90, 0.45);
+  border-radius: 999px;
+  background: rgba(147, 184, 90, 0.08);
+  font-size: 0.72rem;
+  font-weight: 650;
+  color: var(--text);
+  white-space: nowrap;
+}
+
+.calc-perks-achievable-item.is-planned {
+  border-color: rgba(215, 183, 75, 0.75);
+  background: rgba(215, 183, 75, 0.12);
+  color: #f0d56a;
+}
+
+.calc-perks-achievable-icon {
+  width: 1.4rem;
+  height: 1.4rem;
+  object-fit: contain;
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.55));
+}
+
+.calc-perks-achievable-empty {
+  font-size: 0.72rem;
+  color: var(--text-muted);
+}
+
 .calc-perks-column {
   --perk-accent: var(--perks-neg);
   min-width: 0;
@@ -8836,6 +9124,17 @@ table.task-table td.task-table-cell-trader {
   box-shadow: inset 3px 0 0 var(--perk-accent);
 }
 
+.calc-perk-card.is-conflict-blocked {
+  opacity: 0.4;
+  filter: grayscale(1);
+  cursor: not-allowed;
+}
+
+.calc-perk-card.is-conflict-blocked:hover {
+  border-color: var(--border);
+  background: var(--bg-card);
+}
+
 .calc-perk-card--negative.is-selected {
   background: linear-gradient(90deg, rgba(207, 107, 77, 0.18), rgba(207, 107, 77, 0.03));
 }
@@ -8927,6 +9226,16 @@ table.task-table td.task-table-cell-trader {
   }
 }
 
+@media (max-width: 1200px) {
+  .calc-perks-columns--with-achievements {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .calc-perks-column--achievements {
+    grid-column: 1 / -1;
+  }
+}
+
 @media (max-width: 720px) {
   .calc-perks-view {
     padding: 0 0.75rem 1.5rem;
@@ -8947,4 +9256,485 @@ table.task-table td.task-table-cell-trader {
   .calc-perks-columns {
     grid-template-columns: 1fr;
   }
+}
+
+/* --- Admin Goals view --- */
+.goals-view {
+  --goal-color: #e6a817;
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 1rem 1.25rem 2rem;
+  background:
+    radial-gradient(ellipse 70% 40% at 50% 0%, rgba(255, 255, 255, 0.04), transparent 60%),
+    var(--bg, #0a0a0b);
+}
+
+.goals-view > * {
+  max-width: 96rem;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+.goals-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+  margin-bottom: 1rem;
+}
+
+.goals-head h1 {
+  margin: 0 0 0.3rem;
+  font-size: clamp(1.4rem, 2.5vw, 2rem);
+  line-height: 1.1;
+  color: var(--text);
+}
+
+.goals-toolbar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.goals-mode {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.2rem;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: rgba(0, 0, 0, 0.18);
+}
+
+.goals-mode-label {
+  padding: 0 0.35rem;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.goals-mode-btn {
+  appearance: none;
+  padding: 0.3rem 0.55rem;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-muted);
+  font: inherit;
+  font-size: 0.72rem;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.goals-mode-btn:hover {
+  color: var(--text);
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.goals-mode-btn.is-active {
+  border-color: var(--goal-color);
+  background: color-mix(in srgb, var(--goal-color) 16%, transparent);
+  color: var(--goal-color);
+}
+
+.goals-color-field {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.76rem;
+  font-weight: 650;
+  color: var(--text-muted);
+}
+
+.goals-color-field input[type='color'] {
+  width: 2rem;
+  height: 2rem;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: transparent;
+  cursor: pointer;
+}
+
+.goals-clear:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.goals-open-missions {
+  padding: 0.36rem 0.65rem;
+  font-size: 0.72rem;
+}
+
+.goals-catalog {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+  gap: 0.65rem;
+  margin-bottom: 1rem;
+}
+
+.goal-card {
+  appearance: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  width: 100%;
+  padding: 0.75rem 0.85rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: linear-gradient(180deg, rgba(28, 32, 38, 0.92), rgba(12, 14, 17, 0.96));
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s, box-shadow 0.15s;
+}
+
+.goal-card:hover {
+  border-color: color-mix(in srgb, var(--goal-color) 55%, var(--border));
+}
+
+.goal-card.is-selected {
+  border-color: var(--goal-color);
+  box-shadow:
+    inset 3px 0 0 var(--goal-color),
+    0 0 18px color-mix(in srgb, var(--goal-color) 20%, transparent);
+  background:
+    linear-gradient(90deg, color-mix(in srgb, var(--goal-color) 14%, transparent), transparent 70%),
+    rgba(16, 18, 22, 0.96);
+}
+
+.goal-card-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.6rem;
+}
+
+.goal-card-head strong {
+  font-size: 0.92rem;
+  color: var(--text);
+}
+
+.goal-card-count {
+  flex-shrink: 0;
+  padding: 0.1rem 0.45rem;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  font-size: 0.65rem;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
+.goal-card-desc {
+  font-size: 0.76rem;
+  line-height: 1.4;
+  color: var(--text-muted);
+}
+
+.goals-trees {
+  display: flex;
+  flex-direction: column;
+  gap: 0.8rem;
+}
+
+.goals-empty {
+  margin: 0;
+  padding: 1rem;
+  border: 1px dashed var(--border);
+  border-radius: var(--radius-lg);
+  color: var(--text-muted);
+  font-size: 0.82rem;
+  text-align: center;
+}
+
+.goal-tree-card {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--bg-elevated);
+  overflow: hidden;
+}
+
+.goal-tree-card-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.8rem 0.9rem;
+  border-bottom: 1px solid var(--border);
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--goal-color) 18%, transparent),
+    transparent 75%
+  );
+}
+
+.goal-tree-card-head h2 {
+  margin: 0 0 0.25rem;
+  font-size: 1.02rem;
+  color: var(--text);
+}
+
+.goal-tree-card-head p {
+  margin: 0;
+  font-size: 0.78rem;
+  line-height: 1.4;
+  color: var(--text-muted);
+}
+
+.goal-tree-progress {
+  flex-shrink: 0;
+  padding: 0.18rem 0.55rem;
+  border: 1px solid color-mix(in srgb, var(--goal-color) 55%, var(--border));
+  border-radius: 999px;
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: var(--goal-color);
+  white-space: nowrap;
+}
+
+.goal-tree-hint {
+  margin: 0;
+  padding: 0.55rem 0.9rem 0;
+  font-size: 0.72rem;
+  color: var(--text-muted);
+}
+
+.goal-tree-roots,
+.goal-tree-children {
+  list-style: none;
+  margin: 0;
+  padding: 0.65rem 0.9rem 0.8rem;
+}
+
+.goal-tree-children {
+  margin-left: 1rem;
+  padding: 0.45rem 0 0 0.75rem;
+  border-left: 1px solid color-mix(in srgb, var(--goal-color) 35%, var(--border));
+}
+
+.goal-tree-branch {
+  margin-top: 0.4rem;
+}
+
+.goal-tree-roots > .goal-tree-branch:first-child,
+.goal-tree-children > .goal-tree-branch:first-child {
+  margin-top: 0;
+}
+
+.goal-tree-node {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.48rem 0.6rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg-card);
+}
+
+.goal-tree-node.state-completed {
+  border-color: color-mix(in srgb, var(--completed, #3dba6d) 45%, var(--border));
+}
+
+.goal-tree-node-main {
+  display: flex;
+  flex-direction: column;
+  gap: 0.12rem;
+  min-width: 0;
+}
+
+.goal-tree-task-name {
+  font-size: 0.82rem;
+  line-height: 1.25;
+  color: var(--text);
+}
+
+.goal-tree-task-meta {
+  font-size: 0.68rem;
+  color: var(--text-muted);
+}
+
+.goal-graph-shell {
+  position: relative;
+}
+
+.goal-graph-scroll {
+  overflow: auto;
+  max-height: 72vh;
+  padding: 0;
+  border-top: 1px solid var(--border);
+  background:
+    radial-gradient(ellipse 60% 50% at 50% 0%, rgba(255, 255, 255, 0.03), transparent 60%),
+    #060708;
+  overscroll-behavior: contain;
+  cursor: grab;
+  user-select: none;
+  touch-action: none;
+}
+
+.goal-graph-scroll.is-dragging {
+  cursor: grabbing;
+}
+
+.goal-graph-zoom-layer {
+  box-sizing: content-box;
+  padding: 0.55rem;
+}
+
+.goal-graph-controls {
+  position: absolute;
+  top: 0.55rem;
+  right: 0.75rem;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+  padding: 0.2rem;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: rgba(8, 9, 11, 0.88);
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.35);
+  backdrop-filter: blur(4px);
+}
+
+.goal-graph-zoom-btn {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.55rem;
+  height: 1.55rem;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.goal-graph-zoom-btn:hover {
+  border-color: color-mix(in srgb, var(--goal-color) 55%, var(--border));
+  background: color-mix(in srgb, var(--goal-color) 16%, transparent);
+  color: var(--goal-color);
+}
+
+.goal-graph-zoom-value {
+  min-width: 2.6rem;
+  font-size: 0.66rem;
+  font-weight: 700;
+  color: var(--text-muted);
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.goal-graph-zoom-reset {
+  font-size: 0.82rem;
+}
+
+.goal-graph-canvas {
+  display: block;
+  flex-shrink: 0;
+  transform-origin: top left;
+}
+
+.goal-graph-node-fo {
+  overflow: visible;
+}
+
+.goal-graph-node {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 0.12rem;
+  width: 100%;
+  height: 100%;
+  box-sizing: border-box;
+  padding: 0.36rem 0.45rem;
+  padding-right: 38%;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--goal-color, #e6a817);
+  border-radius: 7px;
+  background: #1b1e22;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.35);
+  color: var(--text);
+}
+
+.goal-graph-node.has-trader-bg::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 40%;
+  height: 100%;
+  background-image: var(--trader-image);
+  background-size: cover;
+  background-position: center top;
+  background-repeat: no-repeat;
+  pointer-events: none;
+}
+
+.goal-graph-node.has-trader-bg::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 40%;
+  height: 100%;
+  background: linear-gradient(
+    to right,
+    #1b1e22 0%,
+    rgba(27, 30, 34, 0.82) 35%,
+    rgba(27, 30, 34, 0.15) 80%,
+    transparent 100%
+  );
+  pointer-events: none;
+}
+
+.goal-graph-node > * {
+  position: relative;
+  z-index: 1;
+}
+
+.goal-graph-node-name {
+  font-size: 0.68rem;
+  font-weight: 650;
+  line-height: 1.18;
+  color: #ece8dc;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.goal-graph-node-trader {
+  font-size: 0.54rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.goal-graph-node .state-badge {
+  position: absolute;
+  right: 0.24rem;
+  bottom: 0.22rem;
+  font-size: 0.46rem;
+  padding: 0.05rem 0.24rem;
+  background: rgba(0, 0, 0, 0.72);
+}
+
+.goal-graph-node.state-completed {
+  opacity: 0.78;
 }

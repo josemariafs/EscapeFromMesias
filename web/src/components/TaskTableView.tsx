@@ -4,6 +4,7 @@ import type { Translations } from '../i18n/translations';
 import { getTraderImagePath } from '../utils/traderImages';
 import { getQuestItemRequirements, getRequiredLoyaltyLevel } from '../utils/unlock';
 import { getMapGroupLabel } from '../utils/maps';
+import { useGoalHighlight } from '../context/GoalsContext';
 
 interface TaskTableViewProps {
   tasks: Task[];
@@ -285,14 +286,20 @@ function TaskTableRow({
   const requiredItems = getQuestItemRequirements(task);
   const traderImage = getTraderImagePath(task.trader);
   const loyaltyLevel = getRequiredLoyaltyLevel(task);
+  const goalHighlight = useGoalHighlight();
+  const goalHighlighted = goalHighlight.taskIds.has(task.id);
 
   const traderCellStyle = traderImage
     ? ({ '--trader-image': `url("${traderImage}")` } as CSSProperties)
     : undefined;
+  const rowStyle = goalHighlighted
+    ? ({ '--goal-color': goalHighlight.color } as CSSProperties)
+    : undefined;
 
   return (
     <tr
-      className={`task-table-row state-${state}${selected ? ' selected' : ''}`}
+      className={`task-table-row state-${state}${selected ? ' selected' : ''}${goalHighlighted ? ' is-goal-highlighted' : ''}`}
+      style={rowStyle}
       aria-label={`${task.name} — ${t.state[state]}`}
       onClick={onSelect}
       tabIndex={0}

@@ -4,7 +4,7 @@ import type { Translations } from '../i18n/translations';
 import { DailyCodeModal } from './DailyCodeModal';
 import { VersionNewsCrt } from './VersionNewsCrt';
 
-export type HomeUsageChoice = 'pvp' | 'seasonal' | 'routes' | 'perks';
+export type HomeUsageChoice = 'pvp' | 'seasonal' | 'routes' | 'perks' | 'goals';
 
 interface HomeUsageScreenProps {
   t: Translations;
@@ -81,6 +81,25 @@ function IconPerks() {
       <path d="M18 32h7M21.5 28.5v7" fill="none" stroke="#16210f" strokeWidth="2" strokeLinecap="round" />
       <circle cx="42.5" cy="32" r="7.5" fill="#cf6b4d" stroke="#24110c" strokeWidth="1.3" />
       <path d="M39 32h7" fill="none" stroke="#2a120c" strokeWidth="2" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+function IconGoals() {
+  return (
+    <svg className="home-usage-card-icon" viewBox="0 0 64 64" aria-hidden>
+      <defs>
+        <radialGradient id="home-icon-goals-metal" cx="35%" cy="30%" r="70%">
+          <stop offset="0%" stopColor="#e6d9a8" />
+          <stop offset="45%" stopColor="#a08a4a" />
+          <stop offset="100%" stopColor="#4a3e20" />
+        </radialGradient>
+      </defs>
+      <circle cx="32" cy="32" r="30" fill="url(#home-icon-goals-metal)" stroke="#1a2226" strokeWidth="2" />
+      <circle cx="32" cy="32" r="22" fill="#1c2428" stroke="#d7b74b" strokeWidth="1.5" />
+      <circle cx="32" cy="32" r="11" fill="none" stroke="#f0d56a" strokeWidth="2.5" />
+      <circle cx="32" cy="32" r="4" fill="#f0d56a" />
+      <path d="M32 14v6M32 44v6M14 32h6M44 32h6" stroke="#d7b74b" strokeWidth="2.5" strokeLinecap="round" />
     </svg>
   );
 }
@@ -209,6 +228,20 @@ export function HomeUsageScreen({
         </button>
 
         {canAccessAdmin ? (
+          <>
+          <button
+            type="button"
+            className="home-usage-card home-usage-card--goals"
+            role="listitem"
+            title={t.homeGoalsHint}
+            onClick={() => onChoose('goals')}
+          >
+            <IconGoals />
+            <span className="home-usage-card-text">
+              <strong className="home-usage-card-title">{t.homeCardGoals}</strong>
+              <span className="home-usage-card-tag">{t.homeCardTagGoals}</span>
+            </span>
+          </button>
           <a
             className="home-usage-card home-usage-card--admin"
             role="listitem"
@@ -221,6 +254,7 @@ export function HomeUsageScreen({
               <span className="home-usage-card-tag">{t.homeCardTagAdmin}</span>
             </span>
           </a>
+          </>
         ) : null}
       </div>
 
