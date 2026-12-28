@@ -44,6 +44,7 @@ export interface Translations {
   goalsZoomOut: string;
   goalsZoomReset: string;
   goalsZoomHint: string;
+  goalsDeepGoalsTitle: string;
   goalsRewardFilterTitle: string;
   goalsRewardFilterHint: string;
   goalsRewardCategoryAll: string;
@@ -51,6 +52,7 @@ export interface Translations {
   goalsRewardCategorySecure: string;
   goalsRewardSearchPlaceholder: string;
   goalsRewardNoResults: string;
+  goalsRewardResultsCount: (count: number) => string;
   goalsRewardAdd: string;
   goalsRewardSelected: string;
   goalsRewardGoalDescription: (rewards: string) => string;
@@ -430,7 +432,7 @@ export const translations: Record<Lang, Translations> = {
     goalsOpenMissions: (mode) => `Ir a misiones ${mode}`,
     goalsTasksCount: (count) => `${count} misiones`,
     goalsTreesTitle: 'Árboles de objetivos',
-    goalsNoSelection: 'Selecciona al menos un objetivo para ver el árbol completo de misiones.',
+    goalsNoSelection: 'Selecciona un objetivo o una misión de recompensas de la izquierda para ver su árbol de requisitos.',
     goalsNoTasks: 'No se han encontrado las misiones de este objetivo en el modo actual.',
     goalsProgress: (completed, total) => `${completed} / ${total} completadas`,
     goalsTreeHint:
@@ -440,6 +442,7 @@ export const translations: Record<Lang, Translations> = {
     goalsZoomOut: 'Alejar',
     goalsZoomReset: 'Restablecer zoom',
     goalsZoomHint: 'Arrastra para mover · Ctrl + rueda para hacer zoom',
+    goalsDeepGoalsTitle: 'Deep Goals',
     goalsRewardFilterTitle: 'Recompensas relevantes',
     goalsRewardFilterHint:
       'Filtra misiones por recompensas útiles (cases, contenedores, THICC, médicos, injectores…). Selecciona una para añadirla como objetivo.',
@@ -448,6 +451,7 @@ export const translations: Record<Lang, Translations> = {
     goalsRewardCategorySecure: 'Contenedores seguros',
     goalsRewardSearchPlaceholder: 'Buscar recompensa o misión (ej. THICC, médico, injector)…',
     goalsRewardNoResults: 'No hay recompensas relevantes que coincidan con el filtro en este modo.',
+    goalsRewardResultsCount: (count) => `${count} misiones con recompensa`,
     goalsRewardAdd: 'Añadir objetivo',
     goalsRewardSelected: 'Objetivo añadido',
     goalsRewardGoalDescription: (rewards) => `Recompensa: ${rewards}`,
@@ -896,7 +900,7 @@ export const translations: Record<Lang, Translations> = {
     goalsOpenMissions: (mode) => `Go to ${mode} missions`,
     goalsTasksCount: (count) => `${count} quests`,
     goalsTreesTitle: 'Goal trees',
-    goalsNoSelection: 'Select at least one goal to see the full quest tree.',
+    goalsNoSelection: 'Pick a goal or a reward quest from the left to view its requirement tree.',
     goalsNoTasks: 'No quests were found for this goal in the current mode.',
     goalsProgress: (completed, total) => `${completed} / ${total} completed`,
     goalsTreeHint:
@@ -906,6 +910,7 @@ export const translations: Record<Lang, Translations> = {
     goalsZoomOut: 'Zoom out',
     goalsZoomReset: 'Reset zoom',
     goalsZoomHint: 'Drag to pan · Ctrl + wheel to zoom',
+    goalsDeepGoalsTitle: 'Deep Goals',
     goalsRewardFilterTitle: 'Relevant rewards',
     goalsRewardFilterHint:
       'Filter quests by useful rewards (cases, containers, THICC, medical, injector…). Select one to add it as a goal.',
@@ -914,6 +919,7 @@ export const translations: Record<Lang, Translations> = {
     goalsRewardCategorySecure: 'Secure containers',
     goalsRewardSearchPlaceholder: 'Search reward or quest (e.g. THICC, medical, injector)…',
     goalsRewardNoResults: 'No relevant rewards match the filter in this mode.',
+    goalsRewardResultsCount: (count) => `${count} reward quests`,
     goalsRewardAdd: 'Add goal',
     goalsRewardSelected: 'Goal added',
     goalsRewardGoalDescription: (rewards) => `Reward: ${rewards}`,
