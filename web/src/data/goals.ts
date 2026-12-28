@@ -2,6 +2,7 @@ export type GoalResolver =
   | { type: 'kappa' }
   | { type: 'lightkeeper' }
   | { type: 'task'; normalizedName: string }
+  | { type: 'taskId'; taskId: string }
   | { type: 'rewardItem'; itemId: string }
   | { type: 'manualTasks'; normalizedNames: string[] };
 

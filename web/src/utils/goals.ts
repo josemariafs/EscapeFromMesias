@@ -1,8 +1,21 @@
 import dagre from '@dagrejs/dagre';
-import type { Task } from '../types';
+import type { GameMode, Task } from '../types';
 import { GOAL_BY_ID, type GoalDefinition } from '../data/goals';
 import kappaGraph from '../data/kappaGraph.json';
 import lightkeeperGraph from '../data/lightkeeperGraph.json';
+import taskPrerequisitesFallback from '../data/taskPrerequisitesFallback.json';
+
+export type PrerequisiteOverlayMode = 'regular' | 'seasonal';
+
+const PREREQUISITE_FALLBACK = taskPrerequisitesFallback as unknown as Record<
+  PrerequisiteOverlayMode,
+  Record<string, string[]>
+>;
+
+/** PvE comparte el grafo de requisitos con regular (no hay snapshot propio). */
+export function toPrerequisiteOverlayMode(mode: GameMode): PrerequisiteOverlayMode {
+  return mode === 'seasonal' ? 'seasonal' : 'regular';
+}
 
 const KAPPA_GRAPH = kappaGraph as unknown as {
   collectorId: string | null;
@@ -27,20 +40,49 @@ const LIGHTKEEPER_GRAPH = lightkeeperGraph as unknown as {
   fallbackTasks: Record<string, StaticGoalTask>;
 };
 
-function getPrerequisiteIds(task: Task): string[] {
-  const ids: string[] = [];
+function getPrerequisiteIds(task: Task, mode: PrerequisiteOverlayMode): string[] {
+  const ids = new Set<string>();
   for (const req of task.taskRequirements ?? []) {
     if (!req.task?.id) continue;
-    const statuses = req.status ?? [];
-    if (statuses.length === 0 || statuses.includes('complete')) {
-      ids.push(req.task.id);
+    // tarkov.dev marca las ramas alternativas con status `active` o `failed`
+    // (p. ej. "A Difficult Choice" exige "The Huntsman's Path - Sadist" activa,
+    // "Loyalty Buyout" exige "Chemical - Part 4" fallada). Todas son
+    // dependencias reales para llegar a la misión, así que se incluyen siempre.
+    ids.add(req.task.id);
+  }
+  if (ids.size === 0) {
+    // La API actual mueve muchos requisitos a `otherRequirements`
+    // (globalVariable / dialogue) y deja `taskRequirements` vacío. Para esos
+    // casos se usa el snapshot offline con el grafo de requisitos completo.
+    for (const prerequisiteId of PREREQUISITE_FALLBACK[mode]?.[task.id] ?? []) {
+      ids.add(prerequisiteId);
     }
   }
-  return ids;
+  return [...ids];
+}
+
+function getDynamicGoalTaskId(goalId: string): string | null {
+  return goalId.startsWith('task:') ? goalId.slice('task:'.length) : null;
+}
+
+function getGoalDefinition(goalId: string): GoalDefinition | null {
+  const staticGoal = GOAL_BY_ID.get(goalId);
+  if (staticGoal) return staticGoal;
+  const taskId = getDynamicGoalTaskId(goalId);
+  if (!taskId) return null;
+  return {
+    id: goalId,
+    title: { es: taskId, en: taskId },
+    description: { es: '', en: '' },
+    resolver: { type: 'taskId', taskId },
+  };
 }
 
 function getTargetTaskIds(goal: GoalDefinition, tasks: Task[]): string[] {
   const resolver = goal.resolver;
+  if (resolver.type === 'taskId') {
+    return [resolver.taskId];
+  }
   if (resolver.type === 'kappa') {
     const collector = tasks.filter((task) => task.normalizedName === 'collector');
     if (collector.length > 0) return collector.map((task) => task.id);
@@ -76,7 +118,7 @@ function getStaticGoalGraph(goal: GoalDefinition): {
 }
 
 export function getGoalStaticTask(goalId: string, taskId: string): StaticGoalTask | null {
-  const goal = GOAL_BY_ID.get(goalId);
+  const goal = getGoalDefinition(goalId);
   if (!goal || goal.resolver.type !== 'lightkeeper') return null;
   return LIGHTKEEPER_GRAPH.fallbackTasks[taskId] ?? null;
 }
@@ -88,8 +130,12 @@ function getKappaNodeIds(tasks: Task[]): Set<string> | null {
   return new Set(present);
 }
 
-export function resolveGoalTaskIds(goalId: string, tasks: Task[]): Set<string> {
-  const goal = GOAL_BY_ID.get(goalId);
+export function resolveGoalTaskIds(
+  goalId: string,
+  tasks: Task[],
+  mode: PrerequisiteOverlayMode = 'regular',
+): Set<string> {
+  const goal = getGoalDefinition(goalId);
   if (!goal) return new Set();
   if (goal.resolver.type === 'kappa') {
     const kappaIds = getKappaNodeIds(tasks);
@@ -105,7 +151,7 @@ export function resolveGoalTaskIds(goalId: string, tasks: Task[]): Set<string> {
     const task = tasksById.get(taskId);
     if (!task) return;
     result.add(taskId);
-    for (const prerequisiteId of getPrerequisiteIds(task)) {
+    for (const prerequisiteId of getPrerequisiteIds(task, mode)) {
       walk(prerequisiteId);
     }
   };
@@ -115,10 +161,14 @@ export function resolveGoalTaskIds(goalId: string, tasks: Task[]): Set<string> {
   return result;
 }
 
-export function resolveGoalsTaskIds(goalIds: string[], tasks: Task[]): Set<string> {
+export function resolveGoalsTaskIds(
+  goalIds: string[],
+  tasks: Task[],
+  mode: PrerequisiteOverlayMode = 'regular',
+): Set<string> {
   const result = new Set<string>();
   for (const goalId of goalIds) {
-    for (const taskId of resolveGoalTaskIds(goalId, tasks)) {
+    for (const taskId of resolveGoalTaskIds(goalId, tasks, mode)) {
       result.add(taskId);
     }
   }
@@ -153,6 +203,7 @@ function getGoalGraphEdges(
   goal: GoalDefinition,
   tasks: Task[],
   nodeIds: Set<string>,
+  mode: PrerequisiteOverlayMode,
 ): Array<[string, string]> {
   const staticGraph = getStaticGoalGraph(goal);
   if (staticGraph) {
@@ -166,7 +217,7 @@ function getGoalGraphEdges(
   for (const id of nodeIds) {
     const task = tasksById.get(id);
     if (!task) continue;
-    for (const prerequisiteId of getPrerequisiteIds(task)) {
+    for (const prerequisiteId of getPrerequisiteIds(task, mode)) {
       if (nodeIds.has(prerequisiteId)) {
         edges.push([id, prerequisiteId]);
       }
@@ -175,13 +226,17 @@ function getGoalGraphEdges(
   return edges;
 }
 
-export function layoutGoalGraph(goalId: string, tasks: Task[]): GoalGraphLayout | null {
-  const goal = GOAL_BY_ID.get(goalId);
+export function layoutGoalGraph(
+  goalId: string,
+  tasks: Task[],
+  mode: PrerequisiteOverlayMode = 'regular',
+): GoalGraphLayout | null {
+  const goal = getGoalDefinition(goalId);
   if (!goal) return null;
-  const nodeIds = resolveGoalTaskIds(goalId, tasks);
+  const nodeIds = resolveGoalTaskIds(goalId, tasks, mode);
   if (nodeIds.size === 0) return null;
 
-  const edges = getGoalGraphEdges(goal, tasks, nodeIds);
+  const edges = getGoalGraphEdges(goal, tasks, nodeIds, mode);
   const g = new dagre.graphlib.Graph();
   g.setDefaultEdgeLabel(() => ({}));
   g.setGraph({

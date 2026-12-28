@@ -107,13 +107,41 @@ export function useMapPanZoom(resetKey: unknown, options: UseMapPanZoomOptions =
     return () => container.removeEventListener('wheel', onWheel, { capture: true });
   }, [container]);
 
+  const zoomBy = useCallback((factor: number, clientX?: number, clientY?: number) => {
+    const el = containerRef.current;
+    const { zoom, panX, panY } = stateRef.current;
+    const nextZoom = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, zoom * factor));
+    if (nextZoom === zoom) return;
+
+    let cursorX = 0;
+    let cursorY = 0;
+    if (el) {
+      const rect = el.getBoundingClientRect();
+      cursorX = (clientX ?? rect.left + rect.width / 2) - rect.left - rect.width / 2;
+      cursorY = (clientY ?? rect.top + rect.height / 2) - rect.top - rect.height / 2;
+    }
+
+    const ratio = nextZoom / zoom;
+    let nextPanX = cursorX - (cursorX - panX) * ratio;
+    let nextPanY = cursorY - (cursorY - panY) * ratio;
+    if (nextZoom <= MIN_ZOOM + 0.001) {
+      nextPanX = 0;
+      nextPanY = 0;
+    }
+    setState({ zoom: nextZoom, panX: nextPanX, panY: nextPanY });
+  }, []);
+
+  const resetZoom = useCallback(() => {
+    setState({ zoom: 1, panX: 0, panY: 0 });
+  }, []);
+
   const onPointerDown = useCallback((event: ReactPointerEvent<HTMLElement>) => {
     const isMiddle = event.button === 1;
     const isLeftPan = event.button === 0 && (leftPanEnabled || event.altKey);
     if (!isMiddle && !isLeftPan) return;
     if (stateRef.current.zoom <= MIN_ZOOM) return;
     const target = event.target as HTMLElement | null;
-    if (target?.closest('button, a, input, label')) return;
+    if (target?.closest('button, a, input, label, select, [data-no-pan]')) return;
 
     // Evita el drag nativo de <img>/SVG, que dispara pointercancel y mata el pan.
     event.preventDefault();
@@ -204,6 +232,8 @@ export function useMapPanZoom(resetKey: unknown, options: UseMapPanZoomOptions =
     panY: state.panY,
     isPanning,
     contentStyle,
+    zoomBy,
+    resetZoom,
     panHandlers: {
       onPointerDown,
     },

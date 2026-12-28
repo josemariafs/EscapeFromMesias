@@ -1,4 +1,4 @@
-import type { FixedRoutePoint, RouteEnvironment } from '../types/routes';
+import type { FixedMarkerType, FixedRoutePoint, RouteEnvironment } from '../types/routes';
 
 export interface FixedRoutesResponse {
   points: FixedRoutePoint[];
@@ -14,7 +14,7 @@ export interface CreateFixedRoutePointInput {
   label?: string | null;
   description?: string | null;
   imageUrl?: string | null;
-  markerType?: 'default' | 'uc-document' | null;
+  markerType?: FixedMarkerType | null;
 }
 
 export interface UpdateFixedRoutePointInput {
@@ -26,7 +26,7 @@ export interface UpdateFixedRoutePointInput {
   label?: string | null;
   description?: string | null;
   imageUrl?: string | null;
-  markerType?: 'default' | 'uc-document' | null;
+  markerType?: FixedMarkerType | null;
 }
 
 async function parseErrorMessage(res: Response): Promise<string> {

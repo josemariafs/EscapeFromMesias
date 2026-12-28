@@ -9,6 +9,10 @@ interface StoredGoals {
   color: string;
 }
 
+function isAllowedGoalId(id: string): boolean {
+  return GOAL_BY_ID.has(id) || /^task:[A-Za-z0-9_-]+$/.test(id);
+}
+
 function normalizeColor(value: unknown): string {
   return typeof value === 'string' && /^#[0-9a-fA-F]{6}$/.test(value)
     ? value
@@ -22,7 +26,7 @@ function readStored(): StoredGoals {
     const parsed = JSON.parse(raw) as Partial<StoredGoals>;
     const goalIds = Array.isArray(parsed.goalIds)
       ? parsed.goalIds.filter(
-          (id): id is string => typeof id === 'string' && GOAL_BY_ID.has(id),
+          (id): id is string => typeof id === 'string' && isAllowedGoalId(id),
         )
       : [];
     return { goalIds, color: normalizeColor(parsed.color) };

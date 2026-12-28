@@ -1074,8 +1074,8 @@ body {
 }
 
 .home-usage-strip--with-admin {
-  grid-template-columns: repeat(6, minmax(0, 1fr));
-  width: min(104rem, 100%);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  width: min(68rem, 100%);
 }
 
 a.home-usage-card {
@@ -1104,6 +1104,19 @@ a.home-usage-card {
 
 .home-usage-card:last-child {
   border-right: 0;
+}
+
+/* Admin: 6 tarjetas en 2 filas de 3 columnas */
+.home-usage-strip--with-admin .home-usage-card {
+  border-bottom: 1px solid #222224;
+}
+
+.home-usage-strip--with-admin .home-usage-card:nth-child(3n) {
+  border-right: 0;
+}
+
+.home-usage-strip--with-admin .home-usage-card:nth-last-child(-n + 3) {
+  border-bottom: 0;
 }
 
 .home-usage-card:hover {
@@ -1437,6 +1450,15 @@ a.home-usage-card {
   }
 
   .home-usage-card:last-child {
+    border-bottom: 0;
+  }
+
+  .home-usage-strip--with-admin .home-usage-card {
+    border-right: 0;
+    border-bottom: 1px solid #1a2e2b;
+  }
+
+  .home-usage-strip--with-admin .home-usage-card:last-child {
     border-bottom: 0;
   }
 
@@ -5719,6 +5741,44 @@ table.task-table td.task-table-cell-trader {
   background: transparent;
 }
 
+/* Marcadores de piso (Untar Control): pin de mapa -1, 1, 2, 3 */
+.floor-marker-pin {
+  display: block;
+  width: 1.122rem;
+  height: auto;
+  flex-shrink: 0;
+  overflow: visible;
+  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.55));
+}
+
+.route-maps-marker-type-btn--floor {
+  padding: 0.2rem 0.3rem;
+}
+
+.route-maps-marker-type-btn--floor .floor-marker-pin {
+  width: 0.693rem;
+}
+
+.route-maps-point-floor-pin {
+  width: 0.858rem;
+  margin-top: 0;
+}
+
+.route-map-marker--floor {
+  padding-bottom: 0;
+  pointer-events: auto;
+}
+
+.route-map-marker-floor-pin {
+  width: 1.221rem;
+}
+
+.route-map-marker--floor.route-map-marker--hovered .route-map-marker-floor-pin {
+  filter:
+    drop-shadow(0 0 5px rgba(255, 255, 255, 0.85))
+    drop-shadow(0 2px 4px rgba(0, 0, 0, 0.6));
+}
+
 .route-point-icon-thumb {
   width: 1.25rem;
   margin-top: 0.1rem;
@@ -8343,23 +8403,155 @@ table.task-table td.task-table-cell-trader {
   min-height: 220px;
 }
 
-.admin-reports-map img,
 .admin-reports-image img {
   display: block;
   width: 100%;
+  height: 100%;
   object-fit: contain;
+}
+
+.admin-reports-filters {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.admin-reports-map-select {
+  min-width: 11rem;
 }
 
 .admin-reports-map {
   align-self: start;
+  height: min(58vh, 560px);
 }
 
-.admin-reports-map img {
-  height: auto;
+.admin-reports-map-viewport {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  touch-action: none;
+  cursor: default;
 }
 
-.admin-reports-image img {
+.admin-reports-map-viewport.is-zoomed {
+  cursor: grab;
+}
+
+.admin-reports-map-viewport.is-panning {
+  cursor: grabbing;
+}
+
+.admin-reports-map-content {
+  position: relative;
+  flex-shrink: 0;
+  line-height: 0;
+}
+
+.admin-reports-map-image {
+  display: block;
+  width: 100%;
   height: 100%;
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  user-select: none;
+  pointer-events: none;
+}
+
+.admin-reports-map-controls {
+  --goal-color: var(--accent);
+  z-index: 6;
+}
+
+.admin-reports-map-legend {
+  position: absolute;
+  left: 0.55rem;
+  bottom: 0.55rem;
+  z-index: 5;
+  padding: 0.2rem 0.45rem;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: rgba(8, 9, 11, 0.82);
+  font-size: 0.66rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  pointer-events: none;
+}
+
+.admin-reports-map-marker {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  z-index: 3;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  opacity: 0.5;
+}
+
+.admin-reports-map-marker--uc {
+  width: 28px;
+  height: 28px;
+  transform: translate(-50%, -100%);
+  z-index: 4;
+}
+
+.admin-reports-map-marker--floor {
+  width: auto;
+  height: auto;
+  transform: translate(-50%, -100%);
+  z-index: 4;
+}
+
+.admin-reports-map-marker-floor-pin {
+  width: 1.023rem;
+}
+
+.admin-reports-pin-floor {
+  width: 1.32rem;
+  filter:
+    drop-shadow(0 2px 4px rgba(0, 0, 0, 0.7))
+    drop-shadow(0 0 5px rgba(140, 225, 255, 0.95))
+    drop-shadow(0 0 12px rgba(80, 195, 255, 0.75));
+}
+
+.admin-reports-marker-assign {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-bottom: 0.75rem;
+}
+
+.admin-reports-marker-assign-label {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.admin-reports-map-marker img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.65));
+}
+
+.admin-reports-map-marker-dot {
+  display: block;
+  width: 12px;
+  height: 12px;
+  border-radius: 50% 50% 50% 0;
+  transform: rotate(-45deg);
+  background: var(--marker-color, var(--accent));
+  border: 2px solid #fff;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.55);
 }
 
 .admin-reports-description {
@@ -8377,9 +8569,13 @@ table.task-table td.task-table-cell-trader {
 .admin-reports-map-pin {
   position: absolute;
   transform: translate(-50%, -100%);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
   width: 30px;
   height: 30px;
   pointer-events: none;
+  z-index: 5;
 }
 
 .admin-reports-map-pin.is-draggable {
@@ -8396,7 +8592,10 @@ table.task-table td.task-table-cell-trader {
   width: 100%;
   height: 100%;
   object-fit: contain;
-  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.7));
+  filter:
+    drop-shadow(0 2px 4px rgba(0, 0, 0, 0.7))
+    drop-shadow(0 0 5px rgba(140, 225, 255, 0.95))
+    drop-shadow(0 0 12px rgba(80, 195, 255, 0.75));
 }
 
 @media (max-width: 900px) {
@@ -9437,6 +9636,224 @@ table.task-table td.task-table-cell-trader {
   color: var(--text-muted);
 }
 
+.goals-reward-finder {
+  margin-bottom: 1rem;
+  padding: 0.85rem 0.9rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--bg-elevated);
+}
+
+.goals-reward-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.8rem;
+  flex-wrap: wrap;
+  margin-bottom: 0.65rem;
+}
+
+.goals-reward-head h2 {
+  margin: 0 0 0.25rem;
+  font-size: 1rem;
+  color: var(--text);
+}
+
+.goals-reward-head p {
+  margin: 0;
+  max-width: 52rem;
+  font-size: 0.76rem;
+  line-height: 1.4;
+  color: var(--text-muted);
+}
+
+.goals-reward-categories {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  padding: 0.2rem;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: rgba(0, 0, 0, 0.18);
+}
+
+.goals-reward-category {
+  appearance: none;
+  padding: 0.3rem 0.55rem;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-muted);
+  font: inherit;
+  font-size: 0.72rem;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.goals-reward-category:hover {
+  color: var(--text);
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.goals-reward-category.is-active {
+  border-color: var(--goal-color);
+  background: color-mix(in srgb, var(--goal-color) 16%, transparent);
+  color: var(--goal-color);
+}
+
+.goals-reward-search {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  margin-bottom: 0.6rem;
+  padding: 0.5rem 0.65rem;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: #08090b;
+  color: var(--text);
+  font: inherit;
+  font-size: 0.8rem;
+}
+
+.goals-reward-search:focus {
+  outline: none;
+  border-color: var(--goal-color);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--goal-color) 18%, transparent);
+}
+
+.goals-reward-results {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr));
+  gap: 0.5rem;
+  max-height: 22rem;
+  overflow-y: auto;
+  padding-right: 0.2rem;
+}
+
+.goal-reward-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  width: 100%;
+  padding: 0.6rem 0.7rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg-card);
+  color: inherit;
+  transition: border-color 0.15s, background 0.15s, box-shadow 0.15s;
+}
+
+.goal-reward-card-toggle {
+  appearance: none;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.3rem;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.goal-reward-card:hover {
+  border-color: color-mix(in srgb, var(--goal-color) 55%, var(--border));
+}
+
+.goal-reward-card.is-selected {
+  border-color: var(--goal-color);
+  box-shadow: inset 3px 0 0 var(--goal-color);
+  background:
+    linear-gradient(90deg, color-mix(in srgb, var(--goal-color) 14%, transparent), transparent 70%),
+    rgba(16, 18, 22, 0.96);
+}
+
+.goal-reward-card-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem;
+  width: 100%;
+}
+
+.goal-reward-card-title-btn {
+  appearance: none;
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.goal-reward-card-name {
+  font-size: 0.82rem;
+  font-weight: 650;
+  line-height: 1.25;
+  color: var(--text);
+}
+
+.goal-reward-add-btn {
+  appearance: none;
+  flex-shrink: 0;
+  padding: 0.15rem 0.35rem;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  font: inherit;
+  font-size: 0.62rem;
+  font-weight: 700;
+  color: var(--goal-color);
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s;
+}
+
+.goal-reward-add-btn:hover {
+  border-color: color-mix(in srgb, var(--goal-color) 45%, var(--border));
+  background: color-mix(in srgb, var(--goal-color) 16%, transparent);
+}
+
+.goal-reward-add-btn[aria-pressed="true"] {
+  border-color: color-mix(in srgb, var(--goal-color) 45%, var(--border));
+}
+
+.goal-reward-add-btn:focus-visible {
+  outline: 2px solid var(--goal-color);
+  outline-offset: 1px;
+}
+
+.goal-reward-card-meta {
+  font-size: 0.68rem;
+  color: var(--text-muted);
+}
+
+.goal-reward-items {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+}
+
+.goal-reward-item {
+  padding: 0.1rem 0.4rem;
+  border: 1px solid color-mix(in srgb, var(--goal-color) 35%, var(--border));
+  border-radius: 999px;
+  font-size: 0.64rem;
+  line-height: 1.3;
+  color: var(--gold, #e6c36a);
+}
+
+.goal-reward-item.is-secure {
+  border-color: color-mix(in srgb, #56b6ff 45%, var(--border));
+  color: #9fd4ff;
+}
+
 .goals-trees {
   display: flex;
   flex-direction: column;
@@ -9458,6 +9875,7 @@ table.task-table td.task-table-cell-trader {
   border-radius: var(--radius-lg);
   background: var(--bg-elevated);
   overflow: hidden;
+  scroll-margin-top: 1rem;
 }
 
 .goal-tree-card-head {
@@ -9652,6 +10070,7 @@ table.task-table td.task-table-cell-trader {
 }
 
 .goal-graph-node {
+  appearance: none;
   position: relative;
   display: flex;
   flex-direction: column;
@@ -9669,6 +10088,22 @@ table.task-table td.task-table-cell-trader {
   background: #1b1e22;
   box-shadow: 0 3px 10px rgba(0, 0, 0, 0.35);
   color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.15s, box-shadow 0.15s, transform 0.15s;
+}
+
+.goal-graph-node:hover {
+  border-color: color-mix(in srgb, var(--goal-color, #e6a817) 65%, var(--border));
+  box-shadow:
+    0 4px 14px rgba(0, 0, 0, 0.45),
+    0 0 0 1px color-mix(in srgb, var(--goal-color, #e6a817) 35%, transparent);
+}
+
+.goal-graph-node:focus-visible {
+  outline: 2px solid var(--goal-color, #e6a817);
+  outline-offset: 2px;
 }
 
 .goal-graph-node.has-trader-bg::before {
@@ -9737,4 +10172,101 @@ table.task-table td.task-table-cell-trader {
 
 .goal-graph-node.state-completed {
   opacity: 0.78;
+}
+
+.goal-task-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 11000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  background: rgba(0, 0, 0, 0.74);
+}
+
+.goal-task-modal {
+  display: flex;
+  flex-direction: column;
+  width: min(46rem, 100%);
+  max-height: min(92vh, 54rem);
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: linear-gradient(180deg, rgba(28, 29, 32, 0.99), rgba(12, 13, 15, 0.99));
+  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.6);
+}
+
+.goal-task-modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  padding: 0.85rem 1rem;
+  border-bottom: 1px solid var(--border);
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--goal-color, #e6a817) 15%, transparent),
+    transparent 72%
+  );
+}
+
+.goal-task-modal-header h2 {
+  margin: 0;
+  font-size: 1.05rem;
+  color: var(--text);
+}
+
+.goal-task-modal-head-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  margin-left: auto;
+}
+
+.goal-task-modal-tree-btn {
+  padding: 0.4rem 0.7rem;
+  font-size: 0.74rem;
+  white-space: nowrap;
+}
+
+.goal-task-modal-body {
+  overflow-y: auto;
+  padding: 1rem;
+}
+
+.goal-task-modal-body .task-detail {
+  max-height: none;
+  padding: 0;
+  overflow: visible;
+  border-left: none;
+  background: transparent;
+}
+
+.goal-task-modal-fallback {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.goal-task-modal-fallback h3 {
+  margin: 0;
+  font-size: 1rem;
+  color: var(--text);
+}
+
+.goal-task-modal-fallback p {
+  margin: 0;
+  font-size: 0.82rem;
+  line-height: 1.45;
+  color: var(--text-muted);
+}
+
+.goal-task-modal-fallback-trader {
+  font-size: 0.68rem !important;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
 }

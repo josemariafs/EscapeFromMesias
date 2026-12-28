@@ -1,4 +1,11 @@
-export const FIXED_MARKER_TYPES = ['default', 'uc-document'] as const;
+export const FIXED_MARKER_TYPES = [
+  'default',
+  'uc-document',
+  'floor-minus-1',
+  'floor-1',
+  'floor-2',
+  'floor-3',
+] as const;
 
 /** Tipos retirados (se ignoran en lectura). */
 export const RETIRED_MARKER_TYPES = ['kb', 'kb-document', 'kb-underground', 'question'] as const;
@@ -21,7 +28,9 @@ export function isLabellessMarkerType(_value: string | null | undefined): boolea
 export function resolveMarkerType(value: string | null | undefined): FixedMarkerType {
   if (!value) return DEFAULT_FIXED_MARKER_TYPE;
   const trimmed = value.trim().toLowerCase();
-  if (trimmed === 'uc-document') return 'uc-document';
+  if ((FIXED_MARKER_TYPES as readonly string[]).includes(trimmed)) {
+    return trimmed as FixedMarkerType;
+  }
   return DEFAULT_FIXED_MARKER_TYPE;
 }
 

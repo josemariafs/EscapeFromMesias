@@ -44,6 +44,20 @@ export interface Translations {
   goalsZoomOut: string;
   goalsZoomReset: string;
   goalsZoomHint: string;
+  goalsRewardFilterTitle: string;
+  goalsRewardFilterHint: string;
+  goalsRewardCategoryAll: string;
+  goalsRewardCategoryCases: string;
+  goalsRewardCategorySecure: string;
+  goalsRewardSearchPlaceholder: string;
+  goalsRewardNoResults: string;
+  goalsRewardAdd: string;
+  goalsRewardSelected: string;
+  goalsRewardGoalDescription: (rewards: string) => string;
+  goalsRewardUnavailable: string;
+  goalsNodeModalTitle: string;
+  goalsViewRequirementTree: string;
+  goalsNodeUnavailable: string;
   calcPerksTitle: string;
   calcPerksHint: string;
   calcPerksSummaryLabel: string;
@@ -157,6 +171,10 @@ export interface Translations {
   adminForceSync: string;
   adminSyncing: string;
   adminReportsEmpty: string;
+  adminReportsEmptyMap: string;
+  adminReportsMapFilter: string;
+  adminReportsAllMaps: string;
+  adminReportsMarkersLegend: string;
   adminReportsSelect: string;
   adminReportsAccept: string;
   adminReportsReject: string;
@@ -260,6 +278,7 @@ export interface Translations {
   adminMarkerTypeDefault: string;
   adminMarkerTypeUcDocument: string;
   adminMarkerTypeUcDocumentHint: string;
+  adminMarkerTypeFloor: (floor: string) => string;
   adminUcDocumentLabelPlaceholder: string;
   adminSaveLabel: string;
   adminWorking: string;
@@ -421,6 +440,22 @@ export const translations: Record<Lang, Translations> = {
     goalsZoomOut: 'Alejar',
     goalsZoomReset: 'Restablecer zoom',
     goalsZoomHint: 'Arrastra para mover · Ctrl + rueda para hacer zoom',
+    goalsRewardFilterTitle: 'Recompensas relevantes',
+    goalsRewardFilterHint:
+      'Filtra misiones por recompensas útiles (cases, contenedores, THICC, médicos, injectores…). Selecciona una para añadirla como objetivo.',
+    goalsRewardCategoryAll: 'Todas',
+    goalsRewardCategoryCases: 'Cases y contenedores',
+    goalsRewardCategorySecure: 'Contenedores seguros',
+    goalsRewardSearchPlaceholder: 'Buscar recompensa o misión (ej. THICC, médico, injector)…',
+    goalsRewardNoResults: 'No hay recompensas relevantes que coincidan con el filtro en este modo.',
+    goalsRewardAdd: 'Añadir objetivo',
+    goalsRewardSelected: 'Objetivo añadido',
+    goalsRewardGoalDescription: (rewards) => `Recompensa: ${rewards}`,
+    goalsRewardUnavailable: 'Misión no disponible en este modo',
+    goalsNodeModalTitle: 'Información de la misión',
+    goalsViewRequirementTree: 'Ver árbol de requisitos',
+    goalsNodeUnavailable:
+      'No hay información detallada de esta misión disponible en la API para este modo.',
     calcPerksTitle: 'Calc Perks',
     calcPerksHint:
       'Selecciona perks negativos y positivos para calcular tu balance. Los negativos suman puntos; los positivos restan.',
@@ -555,6 +590,10 @@ export const translations: Record<Lang, Translations> = {
     adminForceSync: 'Forzar sync',
     adminSyncing: 'Sincronizando…',
     adminReportsEmpty: 'No hay reportes en este estado.',
+    adminReportsEmptyMap: 'No hay reportes en este mapa.',
+    adminReportsMapFilter: 'Filtrar por mapa',
+    adminReportsAllMaps: 'Todos los mapas',
+    adminReportsMarkersLegend: 'Marcadores actuales',
     adminReportsSelect: 'Selecciona un reporte de la lista.',
     adminReportsAccept: 'Aceptar',
     adminReportsReject: 'Rechazar',
@@ -660,6 +699,7 @@ export const translations: Record<Lang, Translations> = {
     adminMarkerType: 'Tipo de marcador',
     adminMarkerTypeDefault: 'Normal',
     adminMarkerTypeUcDocument: 'Documento UC',
+    adminMarkerTypeFloor: (floor) => `Piso ${floor}`,
     adminMarkerTypeUcDocumentHint:
       'Pin UC azul con etiqueta opcional. El texto se muestra encima de la imagen al pasar el ratón o al abrirla.',
     adminUcDocumentLabelPlaceholder: '212 ROOM',
@@ -866,6 +906,22 @@ export const translations: Record<Lang, Translations> = {
     goalsZoomOut: 'Zoom out',
     goalsZoomReset: 'Reset zoom',
     goalsZoomHint: 'Drag to pan · Ctrl + wheel to zoom',
+    goalsRewardFilterTitle: 'Relevant rewards',
+    goalsRewardFilterHint:
+      'Filter quests by useful rewards (cases, containers, THICC, medical, injector…). Select one to add it as a goal.',
+    goalsRewardCategoryAll: 'All',
+    goalsRewardCategoryCases: 'Cases & containers',
+    goalsRewardCategorySecure: 'Secure containers',
+    goalsRewardSearchPlaceholder: 'Search reward or quest (e.g. THICC, medical, injector)…',
+    goalsRewardNoResults: 'No relevant rewards match the filter in this mode.',
+    goalsRewardAdd: 'Add goal',
+    goalsRewardSelected: 'Goal added',
+    goalsRewardGoalDescription: (rewards) => `Reward: ${rewards}`,
+    goalsRewardUnavailable: 'Quest not available in this mode',
+    goalsNodeModalTitle: 'Quest information',
+    goalsViewRequirementTree: 'View requirement tree',
+    goalsNodeUnavailable:
+      'Detailed information for this quest is not available from the API for this mode.',
     calcPerksTitle: 'Calc Perks',
     calcPerksHint:
       'Select negative and positive perks to calculate your balance. Negatives add points; positives deduct them.',
@@ -1000,6 +1056,10 @@ export const translations: Record<Lang, Translations> = {
     adminForceSync: 'Force sync',
     adminSyncing: 'Syncing…',
     adminReportsEmpty: 'No reports in this status.',
+    adminReportsEmptyMap: 'No reports on this map.',
+    adminReportsMapFilter: 'Filter by map',
+    adminReportsAllMaps: 'All maps',
+    adminReportsMarkersLegend: 'Current markers',
     adminReportsSelect: 'Select a report from the list.',
     adminReportsAccept: 'Accept',
     adminReportsReject: 'Reject',
@@ -1105,6 +1165,7 @@ export const translations: Record<Lang, Translations> = {
     adminMarkerType: 'Marker type',
     adminMarkerTypeDefault: 'Normal',
     adminMarkerTypeUcDocument: 'UC Document',
+    adminMarkerTypeFloor: (floor) => `Floor ${floor}`,
     adminMarkerTypeUcDocumentHint:
       'Blue UC pin with an optional label. The text appears above the image on hover and in the full view.',
     adminUcDocumentLabelPlaceholder: '212 ROOM',

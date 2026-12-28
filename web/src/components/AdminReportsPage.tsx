@@ -1,4 +1,12 @@
-import { useCallback, useEffect, useRef, useState, type PointerEvent } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+  type PointerEvent,
+} from 'react';
 import {
   fetchUcDocumentReports,
   reviewUcDocumentReport,
@@ -7,11 +15,19 @@ import {
   type UcReportStatus,
 } from '../api/ucReports';
 import { useAdminAuth } from '../hooks/useAdminAuth';
+import { useFixedRouteMaps } from '../hooks/useFixedRouteMaps';
+import { useMapPanZoom } from '../hooks/useMapPanZoom';
 import { useLanguage } from '../i18n/useLanguage';
-import { UC_MARKER_ICON_URL } from '../types/routes';
+import {
+  floorMarkerInfo,
+  UC_MARKER_ICON_URL,
+  type FixedMarkerType,
+} from '../types/routes';
 import { getMapSvgUrl, ROUTE_MAPS } from '../utils/maps';
 import { AdminLoginCard } from './AdminLoginCard';
 import { AdminToolbar } from './AdminToolbar';
+import { FloorMarkerIcon } from './FloorMarkerIcon';
+import { MarkerTypeSelector } from './MarkerTypeSelector';
 
 function mapLabel(mapKey: string): string {
   return ROUTE_MAPS.find((m) => m.key === mapKey)?.name ?? mapKey;
@@ -21,6 +37,7 @@ export function AdminReportsPage() {
   const { t } = useLanguage();
   const auth = useAdminAuth();
   const [statusFilter, setStatusFilter] = useState<UcReportStatus>('pending');
+  const [mapFilter, setMapFilter] = useState<string>('all');
   const [reports, setReports] = useState<UcDocumentReport[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -28,7 +45,14 @@ export function AdminReportsPage() {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [draftPosition, setDraftPosition] = useState<{ left: number; top: number } | null>(null);
   const [draggingPin, setDraggingPin] = useState(false);
+  const [reviewMarkerType, setReviewMarkerType] = useState<FixedMarkerType>('uc-document');
   const mapRef = useRef<HTMLDivElement>(null);
+  const mapImageRef = useRef<HTMLImageElement>(null);
+  const [imageSize, setImageSize] = useState({ width: 0, height: 0 });
+  const fixedMaps = useFixedRouteMaps('seasonal', {
+    enabled: auth.status === 'unlocked',
+    fresh: true,
+  });
 
   const load = useCallback(async () => {
     if (!auth.token) return;
@@ -37,10 +61,6 @@ export function AdminReportsPage() {
     try {
       const list = await fetchUcDocumentReports(auth.token, statusFilter);
       setReports(list);
-      setSelectedId((current) => {
-        if (current && list.some((r) => r.id === current)) return current;
-        return list[0]?.id ?? null;
-      });
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
       setReports([]);
@@ -54,17 +74,86 @@ export function AdminReportsPage() {
     if (auth.status === 'unlocked') void load();
   }, [auth.status, load]);
 
-  const selected = reports.find((r) => r.id === selectedId) ?? null;
+  const filteredReports = useMemo(
+    () => (mapFilter === 'all' ? reports : reports.filter((r) => r.mapKey === mapFilter)),
+    [reports, mapFilter],
+  );
+
+  useEffect(() => {
+    setSelectedId((current) => {
+      if (current && filteredReports.some((r) => r.id === current)) return current;
+      return filteredReports[0]?.id ?? null;
+    });
+  }, [filteredReports]);
+
+  const selected = filteredReports.find((r) => r.id === selectedId) ?? null;
   const mapUrl = selected ? getMapSvgUrl(selected.mapKey) : null;
+
+  const currentMarkers = useMemo(() => {
+    if (!selected) return [];
+    return fixedMaps.points.filter(
+      (point) =>
+        point.mapKey === selected.mapKey &&
+        point.environment === selected.environment &&
+        point.id !== selected.fixedPointId,
+    );
+  }, [fixedMaps.points, selected]);
+
+  const {
+    setContainerRef: setMapAreaRef,
+    containerRef: mapAreaRef,
+    zoom,
+    isPanning,
+    contentStyle,
+    zoomBy,
+    resetZoom,
+    panHandlers,
+  } = useMapPanZoom(selected ? `${selected.id}:${selected.mapKey}` : null);
 
   useEffect(() => {
     setDraftPosition(null);
     setDraggingPin(false);
+    setReviewMarkerType('uc-document');
   }, [selectedId]);
+
+  useEffect(() => {
+    if (!selected || selected.status !== 'accepted') return;
+    const fixedPoint = fixedMaps.points.find((point) => point.id === selected.fixedPointId);
+    if (fixedPoint) setReviewMarkerType(fixedPoint.markerType ?? 'uc-document');
+  }, [selected, fixedMaps.points]);
+
+  const fitMapImage = useCallback(() => {
+    const area = mapAreaRef.current;
+    const img = mapImageRef.current;
+    if (!area) return;
+    const areaWidth = area.clientWidth;
+    const areaHeight = area.clientHeight;
+    if (!img?.naturalWidth || !img.naturalHeight || areaWidth <= 0 || areaHeight <= 0) return;
+    const scale = Math.min(areaWidth / img.naturalWidth, areaHeight / img.naturalHeight);
+    setImageSize({
+      width: Math.round(img.naturalWidth * scale),
+      height: Math.round(img.naturalHeight * scale),
+    });
+  }, [mapAreaRef]);
+
+  const selectedReportId = selected?.id ?? null;
+  const selectedMapKey = selected?.mapKey ?? null;
+
+  useEffect(() => {
+    if (!selectedReportId) return undefined;
+    setImageSize({ width: 0, height: 0 });
+    fitMapImage();
+    const area = mapAreaRef.current;
+    if (!area) return undefined;
+    const observer = new ResizeObserver(() => fitMapImage());
+    observer.observe(area);
+    return () => observer.disconnect();
+  }, [selectedReportId, selectedMapKey, fitMapImage, mapAreaRef]);
 
   const handlePinPointerDown = (event: PointerEvent<HTMLSpanElement>) => {
     if (!selected || selected.status !== 'pending' || busyId) return;
     event.preventDefault();
+    event.stopPropagation();
     event.currentTarget.setPointerCapture(event.pointerId);
     setDraggingPin(true);
     const rect = mapRef.current?.getBoundingClientRect();
@@ -120,8 +209,14 @@ export function AdminReportsPage() {
     setBusyId(reportId);
     setError(null);
     try {
-      await reviewUcDocumentReport(auth.token, reportId, action);
+      await reviewUcDocumentReport(
+        auth.token,
+        reportId,
+        action,
+        action === 'accept' ? reviewMarkerType : undefined,
+      );
       await load();
+      if (action === 'accept') await fixedMaps.reload();
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
     } finally {
@@ -168,7 +263,10 @@ export function AdminReportsPage() {
           <button
             type="button"
             className="admin-tool-btn admin-tool-btn--ghost"
-            onClick={() => void load()}
+            onClick={() => {
+              void load();
+              void fixedMaps.reload();
+            }}
             disabled={loading}
           >
             <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden>
@@ -185,23 +283,37 @@ export function AdminReportsPage() {
           </button>
         )}
         secondary={(
-          <div className="segmented" role="tablist" aria-label={t.adminReportsFilter}>
-            {(['pending', 'accepted', 'rejected'] as const).map((status) => (
-              <button
-                key={status}
-                type="button"
-                role="tab"
-                aria-selected={statusFilter === status}
-                className={`segmented-item${statusFilter === status ? ' active' : ''}`}
-                onClick={() => setStatusFilter(status)}
-              >
-                {status === 'pending'
-                  ? t.adminReportsPending
-                  : status === 'accepted'
-                    ? t.adminReportsAccepted
-                    : t.adminReportsRejected}
-              </button>
-            ))}
+          <div className="admin-reports-filters">
+            <div className="segmented" role="tablist" aria-label={t.adminReportsFilter}>
+              {(['pending', 'accepted', 'rejected'] as const).map((status) => (
+                <button
+                  key={status}
+                  type="button"
+                  role="tab"
+                  aria-selected={statusFilter === status}
+                  className={`segmented-item${statusFilter === status ? ' active' : ''}`}
+                  onClick={() => setStatusFilter(status)}
+                >
+                  {status === 'pending'
+                    ? t.adminReportsPending
+                    : status === 'accepted'
+                      ? t.adminReportsAccepted
+                      : t.adminReportsRejected}
+                </button>
+              ))}
+            </div>
+            <select
+              className="admin-usage-select admin-reports-map-select"
+              value={mapFilter}
+              onChange={(event) => setMapFilter(event.target.value)}
+              aria-label={t.adminReportsMapFilter}
+              title={t.adminReportsMapFilter}
+            >
+              <option value="all">{t.adminReportsAllMaps}</option>
+              {ROUTE_MAPS.map((map) => (
+                <option key={map.key} value={map.key}>{map.name}</option>
+              ))}
+            </select>
           </div>
         )}
       />
@@ -211,11 +323,13 @@ export function AdminReportsPage() {
       <div className="admin-reports-body">
         <aside className="admin-reports-list">
           {loading && <p className="admin-reports-empty">{t.adminWorking}</p>}
-          {!loading && reports.length === 0 && (
-            <p className="admin-reports-empty">{t.adminReportsEmpty}</p>
+          {!loading && filteredReports.length === 0 && (
+            <p className="admin-reports-empty">
+              {mapFilter === 'all' ? t.adminReportsEmpty : t.adminReportsEmptyMap}
+            </p>
           )}
           <ul>
-            {reports.map((report) => (
+            {filteredReports.map((report) => (
               <li key={report.id}>
                 <button
                   type="button"
@@ -282,24 +396,153 @@ export function AdminReportsPage() {
                 <p className="admin-reports-description">{selected.description}</p>
               )}
 
+              {selected.status === 'pending' && (
+                <div className="admin-reports-marker-assign">
+                  <span className="admin-reports-marker-assign-label">{t.adminMarkerType}</span>
+                  <MarkerTypeSelector
+                    value={reviewMarkerType}
+                    onChange={setReviewMarkerType}
+                    disabled={busyId === selected.id}
+                    t={t}
+                    includeDefault={false}
+                  />
+                </div>
+              )}
+
               <div className="admin-reports-preview">
                 {mapUrl && (
-                  <div className="admin-reports-map" ref={mapRef}>
-                    <img src={mapUrl} alt={mapLabel(selected.mapKey)} draggable={false} />
-                    <span
-                      className={`admin-reports-map-pin${selected.status === 'pending' ? ' is-draggable' : ''}${draggingPin ? ' is-dragging' : ''}`}
-                      style={{
-                        left: `${(draftPosition ?? selected).left}%`,
-                        top: `${(draftPosition ?? selected).top}%`,
-                      }}
-                      title={selected.status === 'pending' ? t.adminReportsDragHint : undefined}
-                      onPointerDown={handlePinPointerDown}
-                      onPointerMove={handlePinPointerMove}
-                      onPointerUp={(event) => { void handlePinPointerUp(event); }}
-                      onPointerCancel={(event) => { void handlePinPointerUp(event); }}
+                  <div className="admin-reports-map">
+                    <div
+                      className={`admin-reports-map-viewport${zoom > 1 ? ' is-zoomed' : ''}${isPanning ? ' is-panning' : ''}`}
+                      ref={setMapAreaRef}
+                      onPointerDown={panHandlers.onPointerDown}
                     >
-                      <img src={UC_MARKER_ICON_URL} alt="" draggable={false} />
-                    </span>
+                      <div
+                        className="admin-reports-map-content"
+                        ref={mapRef}
+                        style={{
+                          width: imageSize.width > 0 ? `${imageSize.width}px` : undefined,
+                          height: imageSize.height > 0 ? `${imageSize.height}px` : undefined,
+                          ...contentStyle,
+                        }}
+                      >
+                        <img
+                          ref={mapImageRef}
+                          className="admin-reports-map-image"
+                          src={mapUrl}
+                          alt={mapLabel(selected.mapKey)}
+                          draggable={false}
+                          onLoad={fitMapImage}
+                        />
+                        {currentMarkers.map((marker) => {
+                          const isUc = marker.markerType === 'uc-document';
+                          const floor = floorMarkerInfo(marker.markerType);
+                          const isIconLike = isUc || Boolean(floor);
+                          return (
+                            <span
+                              key={marker.id}
+                              className={[
+                                'admin-reports-map-marker',
+                                isUc ? 'admin-reports-map-marker--uc' : '',
+                                floor ? 'admin-reports-map-marker--floor' : '',
+                              ].filter(Boolean).join(' ')}
+                              style={{
+                                left: `${marker.left}%`,
+                                top: `${marker.top}%`,
+                                ...(isIconLike
+                                  ? {}
+                                  : ({ '--marker-color': marker.color } as CSSProperties)),
+                              }}
+                              title={
+                                marker.label?.trim()
+                                || (floor
+                                  ? t.adminMarkerTypeFloor(floor.label)
+                                  : isUc
+                                    ? t.adminMarkerTypeUcDocument
+                                    : undefined)
+                              }
+                              data-no-pan
+                            >
+                              {floor ? (
+                                <FloorMarkerIcon
+                                  label={floor.label}
+                                  color={floor.color}
+                                  className="admin-reports-marker-floor-pin"
+                                />
+                              ) : isUc ? (
+                                <img src={UC_MARKER_ICON_URL} alt="" draggable={false} />
+                              ) : (
+                                <span className="admin-reports-map-marker-dot" />
+                              )}
+                            </span>
+                          );
+                        })}
+                        <span
+                          className={`admin-reports-map-pin${selected.status === 'pending' ? ' is-draggable' : ''}${draggingPin ? ' is-dragging' : ''}`}
+                          style={{
+                            left: `${(draftPosition ?? selected).left}%`,
+                            top: `${(draftPosition ?? selected).top}%`,
+                          }}
+                          title={selected.status === 'pending' ? t.adminReportsDragHint : undefined}
+                          data-no-pan
+                          onPointerDown={handlePinPointerDown}
+                          onPointerMove={handlePinPointerMove}
+                          onPointerUp={(event) => { void handlePinPointerUp(event); }}
+                          onPointerCancel={(event) => { void handlePinPointerUp(event); }}
+                        >
+                          {(() => {
+                            const floor = floorMarkerInfo(reviewMarkerType);
+                            if (floor) {
+                              return (
+                                <FloorMarkerIcon
+                                  label={floor.label}
+                                  color={floor.color}
+                                  className="admin-reports-pin-floor"
+                                />
+                              );
+                            }
+                            return <img src={UC_MARKER_ICON_URL} alt="" draggable={false} />;
+                          })()}
+                        </span>
+                      </div>
+                    </div>
+                    <div
+                      className="goal-graph-controls admin-reports-map-controls"
+                      role="group"
+                      aria-label={t.goalsZoomControls}
+                    >
+                      <button
+                        type="button"
+                        className="goal-graph-zoom-btn"
+                        onClick={() => zoomBy(1 / 1.25)}
+                        aria-label={t.goalsZoomOut}
+                        title={t.goalsZoomOut}
+                      >
+                        −
+                      </button>
+                      <span className="goal-graph-zoom-value">{Math.round(zoom * 100)}%</span>
+                      <button
+                        type="button"
+                        className="goal-graph-zoom-btn"
+                        onClick={() => zoomBy(1.25)}
+                        aria-label={t.goalsZoomIn}
+                        title={t.goalsZoomIn}
+                      >
+                        +
+                      </button>
+                      <button
+                        type="button"
+                        className="goal-graph-zoom-btn goal-graph-zoom-reset"
+                        onClick={resetZoom}
+                        aria-label={t.goalsZoomReset}
+                        title={t.goalsZoomReset}
+                      >
+                        ⟲
+                      </button>
+                    </div>
+                    <div className="admin-reports-map-legend">
+                      {t.adminReportsMarkersLegend}: {currentMarkers.length}
+                    </div>
                   </div>
                 )}
                 <div className="admin-reports-image">

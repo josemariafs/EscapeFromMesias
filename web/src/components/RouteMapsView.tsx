@@ -14,12 +14,12 @@ import {
   allowsFixedPointLabel,
   DEFAULT_FIXED_MARKER_TYPE,
   DEFAULT_ROUTE_POINT_COLOR,
+  floorMarkerInfo,
   isIconMarkerType,
   isUcDocumentMarkerType,
   markerTypeIconUrl,
   pointHasImage,
   ROUTE_POINT_COLORS,
-  UC_MARKER_ICON_URL,
   type FixedMarkerType,
   type FixedRouteMapsData,
   type FixedRoutePoint,
@@ -49,6 +49,8 @@ import {
 } from '../utils/mapSpawns';
 import { getMapSvgUrl, ROUTE_MAPS } from '../utils/maps';
 import { FixedLayerToggles } from './FixedLayerToggles';
+import { FloorMarkerIcon } from './FloorMarkerIcon';
+import { MarkerTypeSelector } from './MarkerTypeSelector';
 import { RouteMapArrows } from './RouteMapArrows';
 import {
   MapFloatingTooltip,
@@ -61,6 +63,8 @@ export type RouteMapsViewMode = 'user' | 'admin';
 
 function markerTypeTitle(markerType: FixedMarkerType | undefined, t: Translations): string {
   if (isUcDocumentMarkerType(markerType)) return t.adminMarkerTypeUcDocument;
+  const floor = floorMarkerInfo(markerType);
+  if (floor) return t.adminMarkerTypeFloor(floor.label);
   return t.adminMarkerTypeDefault;
 }
 
@@ -713,28 +717,12 @@ export function RouteMapsView({
             {onChangeDraftMarkerType && (
               <div className="route-maps-marker-type">
                 <h3>{t.adminMarkerType}</h3>
-                <div className="route-maps-marker-type-options" role="group" aria-label={t.adminMarkerType}>
-                  <button
-                    type="button"
-                    className={`route-maps-marker-type-btn${draftMarkerType === 'default' ? ' active' : ''}`}
-                    aria-pressed={draftMarkerType === 'default'}
-                    disabled={busy}
-                    onClick={() => onChangeDraftMarkerType('default')}
-                  >
-                    {t.adminMarkerTypeDefault}
-                  </button>
-                  <button
-                    type="button"
-                    className={`route-maps-marker-type-btn route-maps-marker-type-btn--icon${draftMarkerType === 'uc-document' ? ' active' : ''}`}
-                    aria-pressed={draftMarkerType === 'uc-document'}
-                    aria-label={t.adminMarkerTypeUcDocument}
-                    title={t.adminMarkerTypeUcDocument}
-                    disabled={busy}
-                    onClick={() => onChangeDraftMarkerType('uc-document')}
-                  >
-                    <img src={UC_MARKER_ICON_URL} alt="" aria-hidden />
-                  </button>
-                </div>
+                <MarkerTypeSelector
+                  value={draftMarkerType}
+                  onChange={onChangeDraftMarkerType}
+                  disabled={busy}
+                  t={t}
+                />
                 {draftMarkerType === 'uc-document' && (
                   <p className="route-maps-layer-hint">{t.adminMarkerTypeUcDocumentHint}</p>
                 )}
@@ -893,6 +881,7 @@ export function RouteMapsView({
                 {(isAdmin ? fixedPoints : visibleFixedPoints).map((point, index) => {
                   const isHovered = hoveredPointId === point.id;
                   const iconMarker = isIconMarkerType(point.markerType);
+                  const floor = floorMarkerInfo(point.markerType);
                   const iconUrl = markerTypeIconUrl(point.markerType);
                   const canEditLabel = allowsFixedPointLabel(point.markerType);
                   const labelValue = editingLabels[point.id] ?? point.label ?? '';
@@ -900,9 +889,11 @@ export function RouteMapsView({
                   const imageCaption = imageCaptionForPoint(point);
                   const pointLabel = documentStyle
                     ? (point.label?.trim() || markerTypeTitle(point.markerType, t))
-                    : iconMarker
+                    : floor
                       ? markerTypeTitle(point.markerType, t)
-                      : (point.label?.trim() || t.routesPointLabel(index + 1));
+                      : iconMarker
+                        ? markerTypeTitle(point.markerType, t)
+                        : (point.label?.trim() || t.routesPointLabel(index + 1));
                   return (
                     <li
                       key={point.id}
@@ -912,7 +903,7 @@ export function RouteMapsView({
                       }}
                       className={[
                         'route-maps-point-item--fixed',
-                        iconMarker ? 'route-maps-point-item--icon' : '',
+                        iconMarker || floor ? 'route-maps-point-item--icon' : '',
                         isHovered ? 'route-maps-point-item--hovered' : '',
                       ].filter(Boolean).join(' ') || undefined}
                       onMouseEnter={(e) => {
@@ -936,6 +927,12 @@ export function RouteMapsView({
                             alt=""
                             aria-hidden
                           />
+                        ) : floor ? (
+                          <FloorMarkerIcon
+                            label={floor.label}
+                            color={floor.color}
+                            className="route-maps-point-floor-pin"
+                          />
                         ) : (
                           <span
                             className="route-point-dot route-point-dot--fixed"
@@ -947,28 +944,12 @@ export function RouteMapsView({
                       {isAdmin && onUpdateFixedLabel ? (
                         <div className="route-maps-fixed-edit">
                           {onUpdateFixedMarkerType && (
-                            <div className="route-maps-marker-type-options">
-                              <button
-                                type="button"
-                                className={`route-maps-marker-type-btn${point.markerType === 'default' || !point.markerType ? ' active' : ''}`}
-                                aria-pressed={point.markerType === 'default' || !point.markerType}
-                                disabled={busy}
-                                onClick={() => onUpdateFixedMarkerType(point.id, 'default')}
-                              >
-                                {t.adminMarkerTypeDefault}
-                              </button>
-                              <button
-                                type="button"
-                                className={`route-maps-marker-type-btn route-maps-marker-type-btn--icon${point.markerType === 'uc-document' ? ' active' : ''}`}
-                                aria-pressed={point.markerType === 'uc-document'}
-                                aria-label={t.adminMarkerTypeUcDocument}
-                                title={t.adminMarkerTypeUcDocument}
-                                disabled={busy}
-                                onClick={() => onUpdateFixedMarkerType(point.id, 'uc-document')}
-                              >
-                                <img src={UC_MARKER_ICON_URL} alt="" aria-hidden />
-                              </button>
-                            </div>
+                            <MarkerTypeSelector
+                              value={point.markerType ?? 'default'}
+                              onChange={(markerType) => onUpdateFixedMarkerType(point.id, markerType)}
+                              disabled={busy}
+                              t={t}
+                            />
                           )}
                           {canEditLabel && (
                             <>
@@ -1456,14 +1437,18 @@ export function RouteMapsView({
             const pos = projectMarker(displayLeft, displayTop);
             if (!pos) return null;
             const iconMarker = isIconMarkerType(point.markerType);
+            const floor = floorMarkerInfo(point.markerType);
+            const floorMarker = Boolean(floor);
             const iconUrl = markerTypeIconUrl(point.markerType);
             const documentStyle = isUcDocumentMarkerType(point.markerType);
             const imageCaption = imageCaptionForPoint(point);
             const markerLabel = documentStyle
               ? (point.label?.trim() || markerTypeTitle(point.markerType, t))
-              : iconMarker
+              : floorMarker
                 ? markerTypeTitle(point.markerType, t)
-                : (point.label?.trim() || String(index + 1));
+                : iconMarker
+                  ? markerTypeTitle(point.markerType, t)
+                  : (point.label?.trim() || String(index + 1));
             const isHovered = hoveredPointId === point.id;
             const canDragFixed = isAdmin && Boolean(onMoveFixedPoint) && !busy;
             const isDragging = dragState?.id === point.id;
@@ -1475,6 +1460,7 @@ export function RouteMapsView({
                   'route-map-marker',
                   'route-map-marker--fixed',
                   iconMarker ? 'route-map-marker--icon' : '',
+                  floorMarker ? 'route-map-marker--floor' : '',
                   documentStyle ? 'route-map-marker--uc' : '',
                   isHovered ? 'route-map-marker--hovered' : '',
                   pointHasImage(point) ? 'route-map-marker--has-image' : '',
@@ -1491,13 +1477,13 @@ export function RouteMapsView({
                   pointHasImage(point)
                     ? (imageCaption || t.routesPointImageModal)
                     : isAdmin
-                      ? (iconMarker ? t.adminDeletePoint : (point.label?.trim() || t.adminDeletePoint))
-                      : (iconMarker ? markerLabel : (point.label?.trim() || t.routesFixedSection))
+                      ? (iconMarker || floorMarker ? t.adminDeletePoint : (point.label?.trim() || t.adminDeletePoint))
+                      : (iconMarker || floorMarker ? markerLabel : (point.label?.trim() || t.routesFixedSection))
                 }
                 aria-label={
                   documentStyle
                     ? markerLabel
-                    : iconMarker
+                    : iconMarker || floorMarker
                       ? markerLabel
                       : (point.label?.trim() || t.routesPointLabel(index + 1))
                 }
@@ -1540,7 +1526,13 @@ export function RouteMapsView({
                 }}
               >
                 <span className="route-map-marker-body">
-                  {iconUrl ? (
+                  {floor ? (
+                    <FloorMarkerIcon
+                      label={floor.label}
+                      color={floor.color}
+                      className="route-map-marker-floor-pin"
+                    />
+                  ) : iconUrl ? (
                     <img
                       className="route-map-marker-icon"
                       src={iconUrl}

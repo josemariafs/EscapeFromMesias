@@ -1,16 +1,29 @@
 import {
   useCallback,
   useEffect,
+  useId,
   useMemo,
   useRef,
   useState,
   type CSSProperties,
   type PointerEvent as ReactPointerEvent,
 } from 'react';
-import { GOAL_DEFINITIONS, GOAL_BY_ID } from '../data/goals';
+import { GOAL_DEFINITIONS, GOAL_BY_ID, type GoalDefinition } from '../data/goals';
 import type { Lang, Translations } from '../i18n/translations';
 import type { GameMode, Task, TaskProgressState } from '../types';
-import { getGoalStaticTask, layoutGoalGraph, resolveGoalTaskIds } from '../utils/goals';
+import {
+  getGoalStaticTask,
+  layoutGoalGraph,
+  resolveGoalTaskIds,
+  toPrerequisiteOverlayMode,
+  type PrerequisiteOverlayMode,
+} from '../utils/goals';
+import { TaskDetail } from './TaskDetail';
+import {
+  getRelevantRewardMatches,
+  getRelevantRewardTasks,
+  type RelevantRewardFilter,
+} from '../utils/relevantRewards';
 import { pointsToPath } from '../utils/storylineGraph';
 import { getTraderImagePath } from '../utils/traderImages';
 
@@ -33,6 +46,7 @@ const GOAL_GRAPH_MIN_ZOOM = 0.5;
 const GOAL_GRAPH_MAX_ZOOM = 2.4;
 const GOAL_GRAPH_ZOOM_STEP = 1.18;
 const GOAL_GRAPH_PADDING = 9;
+const REWARD_FILTERS: RelevantRewardFilter[] = ['all', 'case', 'secure'];
 
 function GoalGraph({
   goalId,
@@ -40,24 +54,33 @@ function GoalGraph({
   taskStates,
   lang,
   t,
+  prereqMode,
+  onSelectNode,
 }: {
   goalId: string;
   tasks: Task[];
   taskStates: Record<string, TaskProgressState>;
   lang: Lang;
   t: Translations;
+  prereqMode: PrerequisiteOverlayMode;
+  onSelectNode: (goalId: string, taskId: string) => void;
 }) {
   const tasksById = useMemo(() => new Map(tasks.map((task) => [task.id, task])), [tasks]);
-  const layout = useMemo(() => layoutGoalGraph(goalId, tasks), [goalId, tasks]);
+  const layout = useMemo(
+    () => layoutGoalGraph(goalId, tasks, prereqMode),
+    [goalId, tasks, prereqMode],
+  );
   const shellRef = useRef<HTMLDivElement | null>(null);
   const scrollRef = useRef<HTMLDivElement | null>(null);
   const zoomRef = useRef(1);
+  const suppressClickRef = useRef(false);
   const dragRef = useRef<{
     pointerId: number;
     startX: number;
     startY: number;
     scrollLeft: number;
     scrollTop: number;
+    moved: boolean;
   } | null>(null);
   const [zoom, setZoom] = useState(1);
   const [isDragging, setIsDragging] = useState(false);
@@ -146,18 +169,24 @@ function GoalGraph({
       startY: event.clientY,
       scrollLeft: container.scrollLeft,
       scrollTop: container.scrollTop,
+      moved: false,
     };
-    container.setPointerCapture(event.pointerId);
-    setIsDragging(true);
-    event.preventDefault();
   };
 
   const handlePointerMove = (event: ReactPointerEvent<HTMLDivElement>) => {
     const drag = dragRef.current;
     const container = scrollRef.current;
     if (!drag || !container || drag.pointerId !== event.pointerId) return;
-    container.scrollLeft = drag.scrollLeft - (event.clientX - drag.startX);
-    container.scrollTop = drag.scrollTop - (event.clientY - drag.startY);
+    const deltaX = event.clientX - drag.startX;
+    const deltaY = event.clientY - drag.startY;
+    if (!drag.moved) {
+      if (Math.abs(deltaX) + Math.abs(deltaY) < 5) return;
+      drag.moved = true;
+      container.setPointerCapture(event.pointerId);
+      setIsDragging(true);
+    }
+    container.scrollLeft = drag.scrollLeft - deltaX;
+    container.scrollTop = drag.scrollTop - deltaY;
   };
 
   const handlePointerEnd = (event: ReactPointerEvent<HTMLDivElement>) => {
@@ -167,8 +196,22 @@ function GoalGraph({
     if (container?.hasPointerCapture(event.pointerId)) {
       container.releasePointerCapture(event.pointerId);
     }
+    if (drag.moved) {
+      suppressClickRef.current = true;
+      window.setTimeout(() => {
+        suppressClickRef.current = false;
+      }, 0);
+      setIsDragging(false);
+    }
     dragRef.current = null;
-    setIsDragging(false);
+  };
+
+  const handleNodeClick = (taskId: string) => {
+    if (suppressClickRef.current) {
+      suppressClickRef.current = false;
+      return;
+    }
+    onSelectNode(goalId, taskId);
   };
 
   if (!layout) return null;
@@ -269,20 +312,114 @@ function GoalGraph({
                 height={layoutNode.height}
                 className="goal-graph-node-fo"
               >
-                <div
+                <button
+                  type="button"
                   className={`goal-graph-node state-${state}${traderImage ? ' has-trader-bg' : ''}`}
                   style={nodeStyle}
                   title={traderName ? `${taskName} (${traderName})` : taskName}
+                  onClick={() => handleNodeClick(layoutNode.id)}
                 >
                   <span className="goal-graph-node-name">{taskName}</span>
                   <span className="goal-graph-node-trader">{traderName}</span>
                   <span className={`state-badge state-${state}`}>{t.state[state]}</span>
-                </div>
+                </button>
               </foreignObject>
             );
           })}
         </g>
           </svg>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function GoalTaskModal({
+  goalId,
+  taskId,
+  tasksById,
+  taskStates,
+  lang,
+  t,
+  onClose,
+  onViewRequirementTree,
+}: {
+  goalId: string;
+  taskId: string;
+  tasksById: Map<string, Task>;
+  taskStates: Record<string, TaskProgressState>;
+  lang: Lang;
+  t: Translations;
+  onClose: () => void;
+  onViewRequirementTree: (taskId: string) => void;
+}) {
+  const titleId = useId();
+  const task = tasksById.get(taskId) ?? null;
+  const fallbackTask = task ? null : getGoalStaticTask(goalId, taskId);
+  const state: TaskProgressState = task ? taskStates[taskId] ?? 'locked' : 'locked';
+
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [onClose]);
+
+  return (
+    <div className="goal-task-modal-backdrop" role="presentation" onClick={onClose}>
+      <div
+        className="goal-task-modal"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
+        onClick={(event) => event.stopPropagation()}
+      >
+        <header className="goal-task-modal-header">
+          <h2 id={titleId}>{t.goalsNodeModalTitle}</h2>
+          <div className="goal-task-modal-head-actions">
+            <button
+              type="button"
+              className="btn btn-start goal-task-modal-tree-btn"
+              onClick={() => onViewRequirementTree(taskId)}
+            >
+              {t.goalsViewRequirementTree}
+            </button>
+            <button
+              type="button"
+              className="feedback-modal-close"
+              onClick={onClose}
+              aria-label={t.close}
+            >
+              ×
+            </button>
+          </div>
+        </header>
+        <div className="goal-task-modal-body">
+          {task ? (
+            <TaskDetail
+              task={task}
+              state={state}
+              tasksById={tasksById}
+              taskStates={taskStates}
+              completedObjectives={{}}
+              t={t}
+              locale={lang === 'es' ? 'es-ES' : 'en-US'}
+              onStart={() => undefined}
+              onComplete={() => undefined}
+              onReset={() => undefined}
+              onToggleObjective={() => undefined}
+              readOnly
+            />
+          ) : fallbackTask ? (
+            <div className="goal-task-modal-fallback">
+              <h3>{fallbackTask.name[lang]}</h3>
+              <p className="goal-task-modal-fallback-trader">{fallbackTask.trader.name[lang]}</p>
+              <p>{t.goalsNodeUnavailable}</p>
+            </div>
+          ) : (
+            <p className="goals-empty">{t.goalsNoTasks}</p>
+          )}
         </div>
       </div>
     </div>
@@ -303,10 +440,69 @@ export function GoalsView({
   onChangeGameMode,
   onOpenMissions,
 }: GoalsViewProps) {
+  const [rewardFilter, setRewardFilter] = useState<RelevantRewardFilter>('all');
+  const [rewardQuery, setRewardQuery] = useState('');
+  const [selectedNode, setSelectedNode] = useState<{ goalId: string; taskId: string } | null>(
+    null,
+  );
+  const [pendingTreeScrollGoalId, setPendingTreeScrollGoalId] = useState<string | null>(null);
+  const treeRefs = useRef(new Map<string, HTMLElement>());
+
+  const tasksById = useMemo(() => new Map(tasks.map((task) => [task.id, task])), [tasks]);
+  const prereqMode = toPrerequisiteOverlayMode(gameMode);
+  const rewardResults = useMemo(
+    () => getRelevantRewardTasks(tasks, rewardFilter, rewardQuery),
+    [tasks, rewardFilter, rewardQuery],
+  );
   const selectedGoals = goalIds
-    .map((id) => GOAL_BY_ID.get(id))
-    .filter((goal) => goal !== undefined);
+    .map((id): GoalDefinition | null => {
+      const staticGoal = GOAL_BY_ID.get(id);
+      if (staticGoal) return staticGoal;
+      if (!id.startsWith('task:')) return null;
+      const taskId = id.slice('task:'.length);
+      const task = tasksById.get(taskId);
+      if (!task) {
+        return {
+          id,
+          title: { es: t.goalsRewardUnavailable, en: t.goalsRewardUnavailable },
+          description: { es: '', en: '' },
+          resolver: { type: 'taskId', taskId },
+        };
+      }
+      const rewardNames = getRelevantRewardMatches(task).map((match) => match.item.name);
+      const description =
+        rewardNames.length > 0
+          ? t.goalsRewardGoalDescription(rewardNames.join(', '))
+          : task.trader.name;
+      return {
+        id,
+        title: { es: task.name, en: task.name },
+        description: { es: description, en: description },
+        resolver: { type: 'taskId', taskId },
+      };
+    })
+    .filter((goal): goal is GoalDefinition => goal !== null);
   const style = { '--goal-color': color } as CSSProperties;
+
+  const rewardFilterLabel = (filter: RelevantRewardFilter) => {
+    if (filter === 'case') return t.goalsRewardCategoryCases;
+    if (filter === 'secure') return t.goalsRewardCategorySecure;
+    return t.goalsRewardCategoryAll;
+  };
+
+  const handleViewRequirementTree = (taskId: string) => {
+    const goalId = `task:${taskId}`;
+    if (!goalIds.includes(goalId)) onToggleGoal(goalId);
+    setPendingTreeScrollGoalId(goalId);
+  };
+
+  useEffect(() => {
+    if (!pendingTreeScrollGoalId) return;
+    const element = treeRefs.current.get(pendingTreeScrollGoalId);
+    if (!element) return;
+    element.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    setPendingTreeScrollGoalId(null);
+  }, [pendingTreeScrollGoalId, selectedGoals]);
 
   return (
     <div className="goals-view" style={style}>
@@ -363,7 +559,7 @@ export function GoalsView({
       <section className="goals-catalog" aria-label={t.goalsTitle}>
         {GOAL_DEFINITIONS.map((goal) => {
           const selected = goalIds.includes(goal.id);
-          const taskCount = resolveGoalTaskIds(goal.id, tasks).size;
+          const taskCount = resolveGoalTaskIds(goal.id, tasks, prereqMode).size;
           return (
             <button
               key={goal.id}
@@ -382,18 +578,116 @@ export function GoalsView({
         })}
       </section>
 
+      <section className="goals-reward-finder" aria-label={t.goalsRewardFilterTitle}>
+        <div className="goals-reward-head">
+          <div>
+            <h2>{t.goalsRewardFilterTitle}</h2>
+            <p>{t.goalsRewardFilterHint}</p>
+          </div>
+          <div
+            className="goals-reward-categories"
+            role="group"
+            aria-label={t.goalsRewardFilterTitle}
+          >
+            {REWARD_FILTERS.map((filter) => (
+              <button
+                key={filter}
+                type="button"
+                className={`goals-reward-category${rewardFilter === filter ? ' is-active' : ''}`}
+                aria-pressed={rewardFilter === filter}
+                onClick={() => setRewardFilter(filter)}
+              >
+                {rewardFilterLabel(filter)}
+              </button>
+            ))}
+          </div>
+        </div>
+        <input
+          type="search"
+          className="goals-reward-search"
+          value={rewardQuery}
+          onChange={(event) => setRewardQuery(event.target.value)}
+          placeholder={t.goalsRewardSearchPlaceholder}
+          aria-label={t.goalsRewardSearchPlaceholder}
+        />
+        {rewardResults.length === 0 ? (
+          <p className="goals-empty">{t.goalsRewardNoResults}</p>
+        ) : (
+          <div className="goals-reward-results">
+            {rewardResults.map(({ task, matches }) => {
+              const goalId = `task:${task.id}`;
+              const selected = goalIds.includes(goalId);
+              return (
+                <div
+                  key={task.id}
+                  className={`goal-reward-card${selected ? ' is-selected' : ''}`}
+                >
+                  <div className="goal-reward-card-top">
+                    <button
+                      type="button"
+                      className="goal-reward-card-title-btn"
+                      title={t.goalsViewRequirementTree}
+                      onClick={() => handleViewRequirementTree(task.id)}
+                    >
+                      <strong className="goal-reward-card-name">{task.name}</strong>
+                    </button>
+                    <button
+                      type="button"
+                      className="goal-reward-add-btn"
+                      aria-pressed={selected}
+                      aria-label={`${selected ? t.goalsRewardSelected : t.goalsRewardAdd}: ${task.name}`}
+                      onClick={() => onToggleGoal(goalId)}
+                    >
+                      {selected ? t.goalsRewardSelected : t.goalsRewardAdd}
+                    </button>
+                  </div>
+                  <button
+                    type="button"
+                    className="goal-reward-card-toggle"
+                    title={t.goalsViewRequirementTree}
+                    onClick={() => handleViewRequirementTree(task.id)}
+                  >
+                    <span className="goal-reward-card-meta">
+                      {task.trader.name} · {t.goalsTasksCount(resolveGoalTaskIds(goalId, tasks, prereqMode).size)}
+                    </span>
+                    <span className="goal-reward-items">
+                      {matches.map((match) => (
+                        <span
+                          key={match.item.id}
+                          className={`goal-reward-item${match.category === 'secure' ? ' is-secure' : ''}`}
+                        >
+                          {match.item.name}
+                          {match.count > 1 ? ` ×${match.count}` : ''}
+                        </span>
+                      ))}
+                    </span>
+                  </button>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </section>
+
       <section className="goals-trees" aria-label={t.goalsTreesTitle}>
         {selectedGoals.length === 0 ? (
           <p className="goals-empty">{t.goalsNoSelection}</p>
         ) : (
           selectedGoals.map((goal) => {
-            const ids = resolveGoalTaskIds(goal.id, tasks);
+            const ids = resolveGoalTaskIds(goal.id, tasks, prereqMode);
             const completedCount = [...ids].filter(
               (id) => taskStates[id] === 'completed',
             ).length;
-            const hasGraph = layoutGoalGraph(goal.id, tasks) !== null;
+            const hasGraph = layoutGoalGraph(goal.id, tasks, prereqMode) !== null;
             return (
-              <article key={goal.id} className="goal-tree-card">
+              <article
+                key={goal.id}
+                className="goal-tree-card"
+                ref={(element) => {
+                  if (element) treeRefs.current.set(goal.id, element);
+                  else treeRefs.current.delete(goal.id);
+                }}
+              >
                 <header className="goal-tree-card-head">
                   <div>
                     <h2>{goal.title[lang]}</h2>
@@ -415,6 +709,8 @@ export function GoalsView({
                     taskStates={taskStates}
                     lang={lang}
                     t={t}
+                    prereqMode={prereqMode}
+                    onSelectNode={(goalId, taskId) => setSelectedNode({ goalId, taskId })}
                   />
                 )}
               </article>
@@ -422,6 +718,22 @@ export function GoalsView({
           })
         )}
       </section>
+
+      {selectedNode && (
+        <GoalTaskModal
+          goalId={selectedNode.goalId}
+          taskId={selectedNode.taskId}
+          tasksById={tasksById}
+          taskStates={taskStates}
+          lang={lang}
+          t={t}
+          onClose={() => setSelectedNode(null)}
+          onViewRequirementTree={(taskId) => {
+            handleViewRequirementTree(taskId);
+            setSelectedNode(null);
+          }}
+        />
+      )}
     </div>
   );
 }

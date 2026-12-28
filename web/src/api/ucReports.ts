@@ -1,5 +1,5 @@
 import { getStoredSiteSession } from './siteAuth';
-import type { RouteEnvironment } from '../types/routes';
+import type { FixedMarkerType, RouteEnvironment } from '../types/routes';
 
 export type UcReportStatus = 'pending' | 'accepted' | 'rejected';
 
@@ -92,11 +92,16 @@ export async function reviewUcDocumentReport(
   token: string,
   reportId: string,
   action: 'accept' | 'reject',
+  markerType?: FixedMarkerType,
 ): Promise<UcDocumentReport> {
   const res = await fetch('/api/uc-reports', {
     method: 'PATCH',
     headers: authHeaders(token),
-    body: JSON.stringify({ id: reportId, action }),
+    body: JSON.stringify({
+      id: reportId,
+      action,
+      ...(action === 'accept' && markerType ? { markerType } : {}),
+    }),
   });
   if (!res.ok) {
     const data = (await res.json().catch(() => null)) as { error?: string } | null;

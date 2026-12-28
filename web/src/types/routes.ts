@@ -21,9 +21,34 @@ export interface RouteArrow {
 /** Preview de flecha mientras se arrastra. */
 export type RouteArrowDraft = Omit<RouteArrow, 'id'>;
 
-export type FixedMarkerType = 'default' | 'uc-document';
+export type FloorMarkerType = 'floor-minus-1' | 'floor-1' | 'floor-2' | 'floor-3';
+
+export type FixedMarkerType = 'default' | 'uc-document' | FloorMarkerType;
 
 export const DEFAULT_FIXED_MARKER_TYPE: FixedMarkerType = 'default';
+
+/** Marcadores de piso (Untar Control): indican altura/planta dentro de un edificio. */
+export const FLOOR_MARKER_TYPES: ReadonlyArray<{
+  type: FloorMarkerType;
+  label: string;
+  color: string;
+}> = [
+  { type: 'floor-minus-1', label: '-1', color: '#d64545' },
+  { type: 'floor-1', label: '1', color: '#2f9e5b' },
+  { type: 'floor-2', label: '2', color: '#e08a1e' },
+  { type: 'floor-3', label: '3', color: '#8e5bd6' },
+];
+
+export function floorMarkerInfo(
+  markerType?: FixedMarkerType | string | null,
+): { label: string; color: string } | null {
+  const match = FLOOR_MARKER_TYPES.find((floor) => floor.type === markerType);
+  return match ? { label: match.label, color: match.color } : null;
+}
+
+export function isFloorMarkerType(markerType?: FixedMarkerType | string | null): boolean {
+  return floorMarkerInfo(markerType) !== null;
+}
 
 /** Icono del marcador Documento UC. */
 export const UC_MARKER_ICON_URL = '/markers/uc-pin.png';

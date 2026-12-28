@@ -12,6 +12,7 @@ import type { Translations } from '../i18n/translations';
 import {
   allowsFixedPointLabel,
   DEFAULT_ROUTE_POINT_COLOR,
+  floorMarkerInfo,
   isIconMarkerType,
   isUcDocumentMarkerType,
   markerTypeIconUrl,
@@ -28,6 +29,7 @@ import {
   mapPercentToAreaPoint,
   useMapPanZoom,
 } from '../hooks/useMapPanZoom';
+import { FloorMarkerIcon } from './FloorMarkerIcon';
 import { RouteMapArrows } from './RouteMapArrows';
 import {
   isExtractLayerVisible,
@@ -144,6 +146,8 @@ function fitImageSize(
 
 function markerTypeTitle(markerType: FixedMarkerType | undefined, t: Translations): string {
   if (isUcDocumentMarkerType(markerType)) return t.adminMarkerTypeUcDocument;
+  const floor = floorMarkerInfo(markerType);
+  if (floor) return t.adminMarkerTypeFloor(floor.label);
   return t.adminMarkerTypeDefault;
 }
 
@@ -809,14 +813,18 @@ export function MapViewerModal({
                   const pos = projectMarker(point.left, point.top);
                   if (!pos) return null;
                   const iconMarker = isIconMarkerType(point.markerType);
+                  const floor = floorMarkerInfo(point.markerType);
+                  const floorMarker = Boolean(floor);
                   const iconUrl = markerTypeIconUrl(point.markerType);
                   const documentStyle = isUcDocumentMarkerType(point.markerType);
                   const imageCaption = imageCaptionForPoint(point);
                   const markerLabel = documentStyle
                     ? (point.label?.trim() || markerTypeTitle(point.markerType, t))
-                    : iconMarker
+                    : floorMarker
                       ? markerTypeTitle(point.markerType, t)
-                      : (point.label?.trim() || String(index + 1));
+                      : iconMarker
+                        ? markerTypeTitle(point.markerType, t)
+                        : (point.label?.trim() || String(index + 1));
                   const isHovered = imageTooltip?.pointId === point.id;
                   return (
                     <button
@@ -826,6 +834,7 @@ export function MapViewerModal({
                         'route-map-marker',
                         'route-map-marker--fixed',
                         iconMarker ? 'route-map-marker--icon' : '',
+                        floorMarker ? 'route-map-marker--floor' : '',
                         documentStyle ? 'route-map-marker--uc' : '',
                         pointHasImage(point) ? 'route-map-marker--has-image' : '',
                         isHovered ? 'route-map-marker--hovered' : '',
@@ -839,12 +848,12 @@ export function MapViewerModal({
                       title={
                         pointHasImage(point)
                           ? (imageCaption || undefined)
-                          : (iconMarker ? markerLabel : (point.label?.trim() || t.routesFixedSection))
+                          : (iconMarker || floorMarker ? markerLabel : (point.label?.trim() || t.routesFixedSection))
                       }
                       aria-label={
                         documentStyle
                           ? markerLabel
-                          : iconMarker
+                          : iconMarker || floorMarker
                             ? markerLabel
                             : (point.label?.trim() || t.routesPointLabel(index + 1))
                       }
@@ -887,7 +896,13 @@ export function MapViewerModal({
                       }}
                     >
                       <span className="route-map-marker-body">
-                        {iconUrl ? (
+                        {floor ? (
+                          <FloorMarkerIcon
+                            label={floor.label}
+                            color={floor.color}
+                            className="route-map-marker-floor-pin"
+                          />
+                        ) : iconUrl ? (
                           <img
                             className="route-map-marker-icon"
                             src={iconUrl}

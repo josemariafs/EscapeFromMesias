@@ -5,7 +5,7 @@ import { CalcPerksView } from './components/CalcPerksView';
 import { GoalsView } from './components/GoalsView';
 import { GoalHighlightProvider } from './context/GoalsContext';
 import { useAdminGoals } from './hooks/useAdminGoals';
-import { resolveGoalsTaskIds } from './utils/goals';
+import { resolveGoalsTaskIds, toPrerequisiteOverlayMode } from './utils/goals';
 import { UcDocumentReportModal } from './components/UcDocumentReportModal';
 import { DataSourceControl } from './components/DataSourceControl';
 import { CrtViewTransition } from './components/CrtViewTransition';
@@ -83,8 +83,8 @@ export default function App() {
     appUsage === 'routes' || gameMode === 'seasonal' ? 'seasonal' : 'regular';
   const { tasks, loading, error, usingStaleCache, apiError, reload } = useTasks(lang, gameMode);
   const highlightedGoalTaskIds = useMemo(
-    () => resolveGoalsTaskIds(adminGoals.goalIds, tasks),
-    [adminGoals.goalIds, tasks],
+    () => resolveGoalsTaskIds(adminGoals.goalIds, tasks, toPrerequisiteOverlayMode(gameMode)),
+    [adminGoals.goalIds, tasks, gameMode],
   );
   const {
     progress,

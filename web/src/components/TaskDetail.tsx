@@ -24,6 +24,7 @@ interface TaskDetailProps {
   /** En modo Logs: estado detectado literalmente en los logs para esta misión (null = no detectado). */
   isLogsMode?: boolean;
   logRawState?: TaskProgressState | null;
+  readOnly?: boolean;
 }
 
 export function TaskDetail({
@@ -41,6 +42,7 @@ export function TaskDetail({
   onToggleObjective,
   isLogsMode = false,
   logRawState = null,
+  readOnly = false,
 }: TaskDetailProps) {
   const [openMapKey, setOpenMapKey] = useState<string | null>(null);
   const [openAccordionMaps, setOpenAccordionMaps] = useState<Set<string>>(() => new Set());
@@ -74,7 +76,7 @@ export function TaskDetail({
 
   const keys = getRequiredKeys(task);
   const doneObjectives = getCompletedObjectiveSet(completedObjectives, task.id);
-  const canTrackObjectives = !isLogsMode && (state === 'started' || state === 'completed');
+  const canTrackObjectives = !readOnly && !isLogsMode && (state === 'started' || state === 'completed');
   const loyaltyLevel = getRequiredLoyaltyLevel(task);
 
   return (
@@ -309,7 +311,7 @@ export function TaskDetail({
         </section>
       ) : null}
 
-      {!isLogsMode && (
+      {!isLogsMode && !readOnly && (
       <div className="detail-actions">
         {state === 'available' && (
           <button
@@ -343,7 +345,7 @@ export function TaskDetail({
         )}
       </div>
       )}
-      {isLogsMode && state === 'locked' && (
+      {!readOnly && isLogsMode && state === 'locked' && (
         <p className="locked-hint">{t.lockedHint}</p>
       )}
 

@@ -22,6 +22,7 @@ import {
 import { applyCors, handleOptions, readJsonBody, serverError } from '../_lib/http.js';
 import { normalizeImageUrl } from '../_lib/image.js';
 import { isValidMapKey } from '../_lib/maps.js';
+import { normalizeMarkerType } from '../_lib/markers.js';
 
 interface CreateBody {
   token?: string;
@@ -39,6 +40,8 @@ interface ReviewBody {
   action?: string;
   left?: number;
   top?: number;
+  /** Tipo de marcador a crear al aceptar (por defecto `uc-document`). */
+  markerType?: string | null;
 }
 
 const UC_FIXED_COLOR = '#2f9bff';
@@ -134,13 +137,25 @@ async function handleReview(req: VercelRequest, res: VercelResponse): Promise<vo
     return;
   }
 
+  let acceptedMarkerType = 'uc-document';
+  if (body.markerType !== undefined) {
+    const markerParsed = normalizeMarkerType(body.markerType);
+    if (markerParsed.ok === false) {
+      applyCors(res);
+      res.status(400).json({ error: markerParsed.error });
+      return;
+    }
+    acceptedMarkerType = markerParsed.value ?? 'uc-document';
+  }
+  if (acceptedMarkerType === 'default') acceptedMarkerType = 'uc-document';
+
   const fixedId = newFixedPointId();
   await db.batch(
     [
       {
         sql: `INSERT INTO fixed_route_points
           (id, map_key, environment, left_pct, top_pct, color, label, description, image_url, marker_type, created_at, updated_at)
-          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'uc-document', ?, ?)`,
+          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         args: [
           fixedId,
           row.map_key,
@@ -151,6 +166,7 @@ async function handleReview(req: VercelRequest, res: VercelResponse): Promise<vo
           row.label,
           row.description,
           row.image_url,
+          acceptedMarkerType,
           now,
           now,
         ],
@@ -184,7 +200,7 @@ async function handleReview(req: VercelRequest, res: VercelResponse): Promise<vo
       label: row.label,
       description: row.description,
       image_url: row.image_url,
-      marker_type: 'uc-document',
+      marker_type: acceptedMarkerType,
       created_at: now,
       updated_at: now,
     }),
