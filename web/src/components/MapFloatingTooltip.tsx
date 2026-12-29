@@ -1,6 +1,7 @@
 import { createPortal } from 'react-dom';
 import type { CSSProperties } from 'react';
 import type { QuestItemRequirement } from '../utils/unlock';
+import { FloorMarkerIcon } from './FloorMarkerIcon';
 
 export interface MapFloatingTooltipData {
   x: number;
@@ -9,6 +10,7 @@ export interface MapFloatingTooltipData {
   subtitle?: string;
   description?: string;
   iconSrc?: string | null;
+  iconFloor?: { label: string; color: string } | null;
   iconAlt?: string;
   /** Color de acento (borde / subtítulo). */
   accent?: string;
@@ -46,7 +48,13 @@ export function MapFloatingTooltip({ tooltip }: MapFloatingTooltipProps) {
       role="tooltip"
       style={style}
     >
-      {tooltip.iconSrc && (
+      {tooltip.iconFloor ? (
+        <FloorMarkerIcon
+          label={tooltip.iconFloor.label}
+          color={tooltip.iconFloor.color}
+          className="map-floating-tooltip-icon"
+        />
+      ) : tooltip.iconSrc && (
         <img
           className="map-floating-tooltip-icon"
           src={tooltip.iconSrc}

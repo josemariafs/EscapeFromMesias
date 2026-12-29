@@ -17,6 +17,7 @@ import {
   isUcDocumentMarkerType,
   markerTypeIconUrl,
   pointHasImage,
+  UC_DOCUMENT_MARKER_INFO,
   type FixedMarkerType,
   type FixedRoutePoint,
   type RouteArrow,
@@ -900,6 +901,12 @@ export function MapViewerModal({
                           <FloorMarkerIcon
                             label={floor.label}
                             color={floor.color}
+                            className="route-map-marker-floor-pin"
+                          />
+                        ) : documentStyle ? (
+                          <FloorMarkerIcon
+                            label={UC_DOCUMENT_MARKER_INFO.label}
+                            color={UC_DOCUMENT_MARKER_INFO.color}
                             className="route-map-marker-floor-pin"
                           />
                         ) : iconUrl ? (

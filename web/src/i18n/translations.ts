@@ -237,6 +237,7 @@ export interface Translations {
   routesFixedSection: string;
   routesPersonalSection: string;
   routesFixedPoints: (n: number) => string;
+  routesFixedTotal: (n: number) => string;
   routesFixedHint: string;
   routesNoFixedPoints: string;
   routesFixedLoading: string;
@@ -660,6 +661,7 @@ export const translations: Record<Lang, Translations> = {
     routesFixedSection: 'Puntos fijos',
     routesPersonalSection: 'Tus puntos',
     routesFixedPoints: (n) => `${n} fijo${n === 1 ? '' : 's'}`,
+    routesFixedTotal: (n) => `Total: ${n} marcador${n === 1 ? '' : 'es'}`,
     routesFixedHint: 'Los puntos fijos los define el administrador y son visibles para todos.',
     routesNoFixedPoints: 'No hay puntos fijos en este mapa.',
     routesFixedLoading: 'Cargando puntos fijos…',
@@ -1128,6 +1130,7 @@ export const translations: Record<Lang, Translations> = {
     routesFixedSection: 'Fixed points',
     routesPersonalSection: 'Your points',
     routesFixedPoints: (n) => `${n} fixed`,
+    routesFixedTotal: (n) => `Total: ${n} marker${n === 1 ? '' : 's'}`,
     routesFixedHint: 'Fixed points are set by an admin and visible to everyone.',
     routesNoFixedPoints: 'No fixed points on this map.',
     routesFixedLoading: 'Loading fixed points…',

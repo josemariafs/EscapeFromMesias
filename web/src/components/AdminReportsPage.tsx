@@ -20,13 +20,14 @@ import { useMapPanZoom } from '../hooks/useMapPanZoom';
 import { useLanguage } from '../i18n/useLanguage';
 import {
   floorMarkerInfo,
-  UC_MARKER_ICON_URL,
+  UC_DOCUMENT_MARKER_INFO,
   type FixedMarkerType,
 } from '../types/routes';
 import { getMapSvgUrl, ROUTE_MAPS } from '../utils/maps';
 import { AdminLoginCard } from './AdminLoginCard';
 import { AdminToolbar } from './AdminToolbar';
 import { FloorMarkerIcon } from './FloorMarkerIcon';
+import { MapFloatingTooltip, type MapFloatingTooltipData } from './MapFloatingTooltip';
 import { MarkerTypeSelector } from './MarkerTypeSelector';
 
 function mapLabel(mapKey: string): string {
@@ -46,6 +47,19 @@ export function AdminReportsPage() {
   const [draftPosition, setDraftPosition] = useState<{ left: number; top: number } | null>(null);
   const [draggingPin, setDraggingPin] = useState(false);
   const [reviewMarkerType, setReviewMarkerType] = useState<FixedMarkerType>('uc-document');
+  const [markerTooltip, setMarkerTooltip] = useState<
+    (MapFloatingTooltipData & { id: string }) | null
+  >(null);
+  const [markerImageTooltip, setMarkerImageTooltip] = useState<{
+    id: string;
+    x: number;
+    y: number;
+    src: string;
+    label: string;
+    description: string;
+    documentStyle: boolean;
+  } | null>(null);
+  const markerHoverTokenRef = useRef(0);
   const mapRef = useRef<HTMLDivElement>(null);
   const mapImageRef = useRef<HTMLImageElement>(null);
   const [imageSize, setImageSize] = useState({ width: 0, height: 0 });
@@ -114,7 +128,15 @@ export function AdminReportsPage() {
     setDraftPosition(null);
     setDraggingPin(false);
     setReviewMarkerType('uc-document');
+    setMarkerTooltip(null);
+    setMarkerImageTooltip(null);
   }, [selectedId]);
+
+  const selectedMapKeyForImages = selected?.mapKey ?? null;
+  useEffect(() => {
+    if (!selectedMapKeyForImages) return;
+    void fixedMaps.prefetchMapImages(selectedMapKeyForImages);
+  }, [fixedMaps.prefetchMapImages, selectedMapKeyForImages]);
 
   useEffect(() => {
     if (!selected || selected.status !== 'accepted') return;
@@ -438,13 +460,21 @@ export function AdminReportsPage() {
                           const isUc = marker.markerType === 'uc-document';
                           const floor = floorMarkerInfo(marker.markerType);
                           const isIconLike = isUc || Boolean(floor);
+                          const label = marker.label?.trim() ?? '';
+                          const typeTitle = floor
+                            ? t.adminMarkerTypeFloor(floor.label)
+                            : isUc
+                              ? t.adminMarkerTypeUcDocument
+                              : t.adminMarkerTypeDefault;
+                          const title = label || typeTitle;
+                          const accent = floor?.color
+                            ?? (isUc ? undefined : marker.color);
                           return (
                             <span
                               key={marker.id}
                               className={[
                                 'admin-reports-map-marker',
-                                isUc ? 'admin-reports-map-marker--uc' : '',
-                                floor ? 'admin-reports-map-marker--floor' : '',
+                                isIconLike ? 'admin-reports-map-marker--floor' : '',
                               ].filter(Boolean).join(' ')}
                               style={{
                                 left: `${marker.left}%`,
@@ -453,14 +483,49 @@ export function AdminReportsPage() {
                                   ? {}
                                   : ({ '--marker-color': marker.color } as CSSProperties)),
                               }}
-                              title={
-                                marker.label?.trim()
-                                || (floor
-                                  ? t.adminMarkerTypeFloor(floor.label)
-                                  : isUc
-                                    ? t.adminMarkerTypeUcDocument
-                                    : undefined)
-                              }
+                              onMouseEnter={(event) => {
+                                if (draggingPin) return;
+                                const rect = event.currentTarget.getBoundingClientRect();
+                                const token = ++markerHoverTokenRef.current;
+                                const x = rect.left + rect.width / 2;
+                                const y = rect.top;
+                                const description = marker.description?.trim() || '';
+                                setMarkerImageTooltip(null);
+                                setMarkerTooltip({
+                                  id: marker.id,
+                                  x,
+                                  y,
+                                  title,
+                                  subtitle: label ? typeTitle : undefined,
+                                  description: description || undefined,
+                                  iconFloor: isUc ? UC_DOCUMENT_MARKER_INFO : undefined,
+                                  iconAlt: title,
+                                  accent,
+                                });
+                                if (!marker.imageUrl && !marker.hasImage) return;
+                                void (async () => {
+                                  const src = marker.imageUrl
+                                    ?? await fixedMaps.ensureImage(marker.id);
+                                  if (token !== markerHoverTokenRef.current || !src) return;
+                                  setMarkerTooltip(null);
+                                  setMarkerImageTooltip({
+                                    id: marker.id,
+                                    x,
+                                    y,
+                                    src,
+                                    label: title,
+                                    description,
+                                    documentStyle: isUc,
+                                  });
+                                })();
+                              }}
+                              onMouseLeave={() => {
+                                markerHoverTokenRef.current += 1;
+                                setMarkerTooltip((current) =>
+                                  current?.id === marker.id ? null : current);
+                                setMarkerImageTooltip((current) =>
+                                  current?.id === marker.id ? null : current);
+                              }}
                               data-no-pan
                             >
                               {floor ? (
@@ -470,7 +535,11 @@ export function AdminReportsPage() {
                                   className="admin-reports-marker-floor-pin"
                                 />
                               ) : isUc ? (
-                                <img src={UC_MARKER_ICON_URL} alt="" draggable={false} />
+                                <FloorMarkerIcon
+                                  label={UC_DOCUMENT_MARKER_INFO.label}
+                                  color={UC_DOCUMENT_MARKER_INFO.color}
+                                  className="admin-reports-marker-floor-pin"
+                                />
                               ) : (
                                 <span className="admin-reports-map-marker-dot" />
                               )}
@@ -492,16 +561,21 @@ export function AdminReportsPage() {
                         >
                           {(() => {
                             const floor = floorMarkerInfo(reviewMarkerType);
-                            if (floor) {
+                            const pin = floor ?? (
+                              reviewMarkerType === 'uc-document'
+                                ? UC_DOCUMENT_MARKER_INFO
+                                : null
+                            );
+                            if (pin) {
                               return (
                                 <FloorMarkerIcon
-                                  label={floor.label}
-                                  color={floor.color}
+                                  label={pin.label}
+                                  color={pin.color}
                                   className="admin-reports-pin-floor"
                                 />
                               );
                             }
-                            return <img src={UC_MARKER_ICON_URL} alt="" draggable={false} />;
+                            return <span className="admin-reports-map-marker-dot" />;
                           })()}
                         </span>
                       </div>
@@ -549,6 +623,49 @@ export function AdminReportsPage() {
                   <img src={selected.imageUrl} alt={selected.label ?? ''} />
                 </div>
               </div>
+              <MapFloatingTooltip
+                tooltip={
+                  markerTooltip
+                  && (!markerImageTooltip || markerImageTooltip.id !== markerTooltip.id)
+                    ? markerTooltip
+                    : null
+                }
+              />
+              {markerImageTooltip && (
+                <div
+                  className={[
+                    'route-fixed-image-tooltip',
+                    markerImageTooltip.documentStyle
+                      ? 'route-fixed-image-tooltip--document'
+                      : '',
+                  ].filter(Boolean).join(' ')}
+                  role="tooltip"
+                  style={{
+                    left: markerImageTooltip.x,
+                    top: markerImageTooltip.y,
+                  }}
+                >
+                  {markerImageTooltip.documentStyle && markerImageTooltip.label && (
+                    <span className="route-fixed-image-tooltip-label">
+                      {markerImageTooltip.label}
+                    </span>
+                  )}
+                  <img
+                    src={markerImageTooltip.src}
+                    alt={markerImageTooltip.label}
+                  />
+                  {!markerImageTooltip.documentStyle && markerImageTooltip.label && (
+                    <span className="route-fixed-image-tooltip-label">
+                      {markerImageTooltip.label}
+                    </span>
+                  )}
+                  {markerImageTooltip.description && (
+                    <span className="route-fixed-image-tooltip-desc">
+                      {markerImageTooltip.description}
+                    </span>
+                  )}
+                </div>
+              )}
             </>
           )}
         </section>

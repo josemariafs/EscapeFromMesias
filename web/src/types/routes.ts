@@ -50,8 +50,9 @@ export function isFloorMarkerType(markerType?: FixedMarkerType | string | null):
   return floorMarkerInfo(markerType) !== null;
 }
 
-/** Icono del marcador Documento UC. */
+/** Icono del marcador Documento UC: pin con nivel vertical 0. */
 export const UC_MARKER_ICON_URL = '/markers/uc-pin.png';
+export const UC_DOCUMENT_MARKER_INFO = { label: '0', color: '#1f6fb2' } as const;
 
 /** Pin con icono propio (sin número/texto sobre el mapa). */
 export function isIconMarkerType(markerType?: FixedMarkerType | string | null): boolean {

@@ -20,6 +20,7 @@ import {
   markerTypeIconUrl,
   pointHasImage,
   ROUTE_POINT_COLORS,
+  UC_DOCUMENT_MARKER_INFO,
   type FixedMarkerType,
   type FixedRouteMapsData,
   type FixedRoutePoint,
@@ -588,11 +589,18 @@ export function RouteMapsView({
   };
 
   if (!selectedMap || !mapUrl) {
+    const totalFixedCount = ROUTE_MAPS.reduce(
+      (sum, map) => sum + (fixedRoutes[map.key]?.length ?? 0),
+      0,
+    );
     return (
       <div className="route-maps-view">
         <header className="route-maps-intro">
-          <h2>{title ?? t.routesTitle}</h2>
-          <p>{hint ?? t.routesHint}</p>
+          <div>
+            <h2>{title ?? t.routesTitle}</h2>
+            <p>{hint ?? t.routesHint}</p>
+          </div>
+          <span className="route-maps-total">{t.routesFixedTotal(totalFixedCount)}</span>
           {fixedError && <p className="route-maps-error">{t.routesFixedLoadError}</p>}
         </header>
         <div className="route-maps-grid">
@@ -920,18 +928,18 @@ export function RouteMapsView({
                     >
                       {/* En admin el selector de tipo ya muestra el icono; evita el icono duplicado. */}
                       {!isAdmin && (
-                        iconUrl ? (
+                        floor || documentStyle ? (
+                          <FloorMarkerIcon
+                            label={floor ? floor.label : UC_DOCUMENT_MARKER_INFO.label}
+                            color={floor ? floor.color : UC_DOCUMENT_MARKER_INFO.color}
+                            className="route-maps-point-floor-pin"
+                          />
+                        ) : iconUrl ? (
                           <img
                             className="route-point-icon-thumb"
                             src={iconUrl}
                             alt=""
                             aria-hidden
-                          />
-                        ) : floor ? (
-                          <FloorMarkerIcon
-                            label={floor.label}
-                            color={floor.color}
-                            className="route-maps-point-floor-pin"
                           />
                         ) : (
                           <span
@@ -1530,6 +1538,12 @@ export function RouteMapsView({
                     <FloorMarkerIcon
                       label={floor.label}
                       color={floor.color}
+                      className="route-map-marker-floor-pin"
+                    />
+                  ) : documentStyle ? (
+                    <FloorMarkerIcon
+                      label={UC_DOCUMENT_MARKER_INFO.label}
+                      color={UC_DOCUMENT_MARKER_INFO.color}
                       className="route-map-marker-floor-pin"
                     />
                   ) : iconUrl ? (

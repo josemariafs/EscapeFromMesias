@@ -1,7 +1,7 @@
 import type { Translations } from '../i18n/translations';
 import {
   FLOOR_MARKER_TYPES,
-  UC_MARKER_ICON_URL,
+  UC_DOCUMENT_MARKER_INFO,
   type FixedMarkerType,
 } from '../types/routes';
 import { FloorMarkerIcon } from './FloorMarkerIcon';
@@ -49,20 +49,37 @@ export function MarkerTypeSelector({
           {t.adminMarkerTypeDefault}
         </button>
       )}
+      {FLOOR_MARKER_TYPES.filter((floor) => floor.label === '-1').map((floor) => (
+        <button
+          key={floor.type}
+          type="button"
+          className={`route-maps-marker-type-btn route-maps-marker-type-btn--floor${value === floor.type ? ' active' : ''}`}
+          aria-pressed={value === floor.type}
+          aria-label={t.adminMarkerTypeFloor(floor.label)}
+          title={t.adminMarkerTypeFloor(floor.label)}
+          disabled={disabled}
+          onClick={() => onChange(normalize(floor.type))}
+        >
+          <FloorMarkerIcon label={floor.label} color={floor.color} />
+        </button>
+      ))}
       {includeUcDocument && (
         <button
           type="button"
-          className={`route-maps-marker-type-btn route-maps-marker-type-btn--icon${value === 'uc-document' ? ' active' : ''}`}
+          className={`route-maps-marker-type-btn route-maps-marker-type-btn--floor${value === 'uc-document' ? ' active' : ''}`}
           aria-pressed={value === 'uc-document'}
           aria-label={t.adminMarkerTypeUcDocument}
           title={t.adminMarkerTypeUcDocument}
           disabled={disabled}
           onClick={() => onChange(normalize('uc-document'))}
         >
-          <img src={UC_MARKER_ICON_URL} alt="" aria-hidden />
+          <FloorMarkerIcon
+            label={UC_DOCUMENT_MARKER_INFO.label}
+            color={UC_DOCUMENT_MARKER_INFO.color}
+          />
         </button>
       )}
-      {FLOOR_MARKER_TYPES.map((floor) => (
+      {FLOOR_MARKER_TYPES.filter((floor) => floor.label !== '-1').map((floor) => (
         <button
           key={floor.type}
           type="button"

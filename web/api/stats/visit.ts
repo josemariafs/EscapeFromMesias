@@ -88,7 +88,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       if (req.method === 'GET') {
         const data = await getVersionNews();
         applyCors(res);
-        res.setHeader('Cache-Control', 'public, s-maxage=120, stale-while-revalidate=600, max-age=30');
+        res.setHeader('Cache-Control', 'no-store, max-age=0');
         res.status(200).json(data);
         return;
       }
@@ -108,6 +108,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         }
         const data = await setVersionNews(news);
         applyCors(res);
+        res.setHeader('Cache-Control', 'no-store, max-age=0');
         res.status(200).json(data);
         return;
       }

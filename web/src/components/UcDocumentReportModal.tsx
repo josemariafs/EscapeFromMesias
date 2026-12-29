@@ -14,7 +14,8 @@ import {
   useMapPanZoom,
 } from '../hooks/useMapPanZoom';
 import type { Translations } from '../i18n/translations';
-import { UC_MARKER_ICON_URL } from '../types/routes';
+import { FloorMarkerIcon } from './FloorMarkerIcon';
+import { UC_DOCUMENT_MARKER_INFO } from '../types/routes';
 import { getMapSvgUrl, ROUTE_MAPS } from '../utils/maps';
 import { fileToCompressedDataUrl } from '../utils/routePointImage';
 
@@ -279,7 +280,10 @@ export function UcDocumentReportModal({
                         className="uc-report-map-pin"
                         style={{ left: `${pin.left}%`, top: `${pin.top}%` }}
                       >
-                        <img src={UC_MARKER_ICON_URL} alt="" draggable={false} />
+                        <FloorMarkerIcon
+                          label={UC_DOCUMENT_MARKER_INFO.label}
+                          color={UC_DOCUMENT_MARKER_INFO.color}
+                        />
                       </span>
                     )}
                   </div>
