@@ -825,6 +825,11 @@ export default function App() {
                 ? mapExtracts.pmcSpawns[selectedRouteMapKey] ?? []
                 : []
             }
+            mapUntarSpawns={
+              selectedRouteMapKey
+                ? mapExtracts.untarSpawns[selectedRouteMapKey] ?? []
+                : []
+            }
             selectedColor={selectedColor}
             colorLabels={colorLabels}
             onChangeColor={setSelectedColor}
@@ -954,6 +959,7 @@ export default function App() {
               onEnsureFixedImage={fixedRoutes.ensureImage}
               mapExtracts={mapExtracts.extracts}
               mapPmcSpawns={mapExtracts.pmcSpawns}
+              mapUntarSpawns={mapExtracts.untarSpawns}
               routeColorLabels={colorLabels}
               selectedId={selectedId}
               t={t}

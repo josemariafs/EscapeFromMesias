@@ -221,7 +221,6 @@ export function useMapPanZoom(resetKey: unknown, options: UseMapPanZoomOptions =
   const contentStyle: CSSProperties = {
     transform: `translate(${state.panX}px, ${state.panY}px) scale(${state.zoom})`,
     transformOrigin: 'center center',
-    willChange: 'transform',
   };
 
   return {

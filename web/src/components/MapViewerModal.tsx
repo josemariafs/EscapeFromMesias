@@ -47,7 +47,11 @@ import {
 import {
   PMC_SPAWN_COLOR,
   PMC_SPAWN_ICON_URL,
+  UNTAR_SPAWN_COLOR,
+  UNTAR_SPAWN_ICON_URL,
   type MapPmcSpawnMarker,
+  type MapUntarSpawnMarker,
+  type UntarSpawnKind,
 } from '../utils/mapSpawns';
 import {
   getAllMapMarkers,
@@ -105,6 +109,8 @@ interface MapViewerModalProps {
   mapExtracts?: MapExtractMarker[];
   /** Spawns PMC automáticos del mapa. */
   mapPmcSpawns?: MapPmcSpawnMarker[];
+  /** Spawns UNTAR Control automáticos del mapa (Season 2). */
+  mapUntarSpawns?: MapUntarSpawnMarker[];
   colorLabels?: RouteColorLabels;
   tarkovDevUrl: string;
   t: Translations;
@@ -144,6 +150,13 @@ function fitImageSize(
     height: naturalHeight * scale,
   };
 }
+
+const UNTAR_KIND_LABELS: Record<UntarSpawnKind, string> = {
+  patrol: 'Patrol',
+  qrf: 'QRF',
+  sniper: 'Sniper',
+  security: 'Security',
+};
 
 function markerTypeTitle(markerType: FixedMarkerType | undefined, t: Translations): string {
   if (isUcDocumentMarkerType(markerType)) return t.adminMarkerTypeUcDocument;
@@ -226,6 +239,7 @@ export function MapViewerModal({
   fixedRoutePoints = [],
   mapExtracts = [],
   mapPmcSpawns = [],
+  mapUntarSpawns = [],
   colorLabels = {},
   tarkovDevUrl,
   t,
@@ -268,6 +282,10 @@ export function MapViewerModal({
   const visiblePmcSpawns = useMemo(
     () => (fixedLayerVisibility['pmc-spawn'] ? mapPmcSpawns : []),
     [mapPmcSpawns, fixedLayerVisibility],
+  );
+  const visibleUntarSpawns = useMemo(
+    () => (fixedLayerVisibility['untar-control'] ? mapUntarSpawns : []),
+    [mapUntarSpawns, fixedLayerVisibility],
   );
   const [placingTaskId, setPlacingTaskId] = useState<string | null>(null);
   const [mapTooltip, setMapTooltip] = useState<(MapFloatingTooltipData & { id: string }) | null>(
@@ -444,6 +462,7 @@ export function MapViewerModal({
     fixedRoutePoints.length > 0
     || mapExtracts.length > 0
     || mapPmcSpawns.length > 0
+    || mapUntarSpawns.length > 0
     || markers.length > 0
     || tasksWithoutMarkers.length > 0;
   const hasLegend = hasLeftLegend || hasRightLegend;
@@ -451,11 +470,13 @@ export function MapViewerModal({
     visibleFixedPoints.length > 0 ||
     visibleExtracts.length > 0 ||
     visiblePmcSpawns.length > 0 ||
+    visibleUntarSpawns.length > 0 ||
     routePoints.length > 0 ||
     routeArrows.length > 0 ||
     fixedRoutePoints.length > 0 ||
     mapExtracts.length > 0 ||
     mapPmcSpawns.length > 0 ||
+    mapUntarSpawns.length > 0 ||
     canEditRoutePoints;
   const canProject = imageSize.width > 0 && areaSize.width > 0;
 
@@ -738,6 +759,56 @@ export function MapViewerModal({
                         <img
                           className="route-map-marker-icon route-map-marker-icon--spawn"
                           src={PMC_SPAWN_ICON_URL}
+                          alt=""
+                          draggable={false}
+                        />
+                      </span>
+                    </button>
+                  );
+                })}
+                {visibleUntarSpawns.map((spawn) => {
+                  const pos = projectMarker(spawn.left, spawn.top);
+                  if (!pos) return null;
+                  const isHovered = mapTooltip?.id === spawn.id;
+                  const kindLabel = UNTAR_KIND_LABELS[spawn.kind];
+                  return (
+                    <button
+                      key={spawn.id}
+                      type="button"
+                      className={[
+                        'route-map-marker',
+                        'route-map-marker--fixed',
+                        'route-map-marker--icon',
+                        'route-map-marker--untar',
+                        isHovered ? 'route-map-marker--hovered' : '',
+                      ].filter(Boolean).join(' ')}
+                      style={{
+                        left: pos.x,
+                        top: pos.y,
+                        '--route-marker-color': UNTAR_SPAWN_COLOR,
+                        zIndex: isHovered ? 4 : 2,
+                      } as CSSProperties}
+                      aria-label={`${t.routesUntarControl} — ${kindLabel}`}
+                      onMouseEnter={(e) => {
+                        const rect = e.currentTarget.getBoundingClientRect();
+                        setMapTooltip({
+                          id: spawn.id,
+                          x: rect.left + rect.width / 2,
+                          y: rect.top,
+                          title: t.routesUntarControl,
+                          subtitle: `${t.routesUntarSpawnTooltip} · ${kindLabel}`,
+                          iconSrc: UNTAR_SPAWN_ICON_URL,
+                          iconAlt: t.routesUntarControl,
+                          accent: UNTAR_SPAWN_COLOR,
+                        });
+                      }}
+                      onMouseLeave={() => setMapTooltip(null)}
+                      onClick={(e) => e.stopPropagation()}
+                    >
+                      <span className="route-map-marker-body">
+                        <img
+                          className="route-map-marker-icon route-map-marker-icon--spawn"
+                          src={UNTAR_SPAWN_ICON_URL}
                           alt=""
                           draggable={false}
                         />
@@ -1207,7 +1278,7 @@ export function MapViewerModal({
                 <span aria-hidden>{rightLegendCollapsed ? '‹' : '›'}</span>
               </button>
               <div className="map-modal-legend-body">
-              {(fixedRoutePoints.length > 0 || mapExtracts.length > 0 || mapPmcSpawns.length > 0) && (
+              {(fixedRoutePoints.length > 0 || mapExtracts.length > 0 || mapPmcSpawns.length > 0 || mapUntarSpawns.length > 0) && (
                 <div className="map-modal-legend-section">
                   <h4>
                     {t.routesFixedPoints(fixedRoutePoints.length + mapExtracts.length)}
@@ -1216,6 +1287,7 @@ export function MapViewerModal({
                     fixedPoints={fixedRoutePoints}
                     extracts={mapExtracts}
                     pmcSpawns={mapPmcSpawns}
+                    untarSpawns={mapUntarSpawns}
                     visibility={fixedLayerVisibility}
                     onToggle={toggleFixedLayer}
                     t={t}

@@ -8,7 +8,12 @@ import {
   EXTRACT_SCAV_ICON_URL,
   type MapExtractMarker,
 } from '../utils/mapExtracts';
-import { PMC_SPAWN_ICON_URL, type MapPmcSpawnMarker } from '../utils/mapSpawns';
+import {
+  PMC_SPAWN_ICON_URL,
+  UNTAR_SPAWN_ICON_URL,
+  type MapPmcSpawnMarker,
+  type MapUntarSpawnMarker,
+} from '../utils/mapSpawns';
 import {
   type FixedLayerId,
   type FixedLayerVisibility,
@@ -28,6 +33,7 @@ function layersPresent(
   fixedPoints: FixedRoutePoint[],
   extracts: MapExtractMarker[],
   pmcSpawns: MapPmcSpawnMarker[],
+  untarSpawns: MapUntarSpawnMarker[],
   t: Translations,
 ): LayerMeta[] {
   const present = new Set<FixedLayerId>();
@@ -36,6 +42,7 @@ function layersPresent(
     if (layer) present.add(layer);
   }
   if (pmcSpawns.length > 0) present.add('pmc-spawn');
+  if (untarSpawns.length > 0) present.add('untar-control');
   for (const extract of extracts) {
     if (extract.faction === 'scav') present.add('extract-scav');
     else if (extract.faction === 'pmc') present.add('extract-pmc');
@@ -50,6 +57,7 @@ function layersPresent(
     { id: 'default', iconUrl: DEFAULT_PIN_ICON_URL, title: t.adminMarkerTypeDefault },
     { id: 'extract-pmc', iconUrl: EXTRACT_PMC_ICON_URL, title: t.routesExtractPmc },
     { id: 'extract-scav', iconUrl: EXTRACT_SCAV_ICON_URL, title: t.routesExtractScav },
+    { id: 'untar-control', iconUrl: UNTAR_SPAWN_ICON_URL, title: t.routesUntarControl },
   ];
 
   return all.filter((layer) => present.has(layer.id));
@@ -59,6 +67,7 @@ interface FixedLayerTogglesProps {
   fixedPoints: FixedRoutePoint[];
   extracts: MapExtractMarker[];
   pmcSpawns?: MapPmcSpawnMarker[];
+  untarSpawns?: MapUntarSpawnMarker[];
   visibility: FixedLayerVisibility;
   onToggle: (layer: FixedLayerId) => void;
   t: Translations;
@@ -68,11 +77,12 @@ export function FixedLayerToggles({
   fixedPoints,
   extracts,
   pmcSpawns = [],
+  untarSpawns = [],
   visibility,
   onToggle,
   t,
 }: FixedLayerTogglesProps) {
-  const layers = layersPresent(fixedPoints, extracts, pmcSpawns, t);
+  const layers = layersPresent(fixedPoints, extracts, pmcSpawns, untarSpawns, t);
   if (layers.length === 0) return null;
 
   return (

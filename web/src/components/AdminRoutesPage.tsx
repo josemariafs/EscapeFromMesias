@@ -261,6 +261,9 @@ export function AdminRoutesPage() {
           mapPmcSpawns={
             selectedMapKey ? mapExtracts.pmcSpawns[selectedMapKey] ?? [] : []
           }
+          mapUntarSpawns={
+            selectedMapKey ? mapExtracts.untarSpawns[selectedMapKey] ?? [] : []
+          }
           selectedColor={selectedColor}
           colorLabels={{}}
           onChangeColor={setSelectedColor}

@@ -6,7 +6,7 @@ interface FloorMarkerIconProps {
 
 /**
  * Pin de mapa con forma de marcador clásico (cabeza redonda + punta abajo)
- * para los pisos de Untar Control (-1, 1, 2, 3). El número va recto y legible
+ * para los pisos de Untar Control (-1, 1, 2, 3, 4). El número va recto y legible
  * dentro de la cabeza del pin.
  */
 export function FloorMarkerIcon({ label, color, className }: FloorMarkerIconProps) {

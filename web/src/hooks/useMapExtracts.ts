@@ -2,17 +2,20 @@ import { useEffect, useState } from 'react';
 import { fetchMapGeoData, type MapGeoData } from '../api/mapExtracts';
 import type { GameMode } from '../types';
 import type { MapExtractsData } from '../utils/mapExtracts';
-import type { MapPmcSpawnsData } from '../utils/mapSpawns';
+import type { MapPmcSpawnsData, MapUntarSpawnsData } from '../utils/mapSpawns';
 
 const cache = new Map<string, MapGeoData>();
 
 export function useMapExtracts(lang: 'es' | 'en', gameMode: GameMode) {
-  const cacheKey = `${gameMode}:${lang}:geo-v1`;
+  const cacheKey = `${gameMode}:${lang}:geo-v2`;
   const [extracts, setExtracts] = useState<MapExtractsData>(
     () => cache.get(cacheKey)?.extracts ?? {},
   );
   const [pmcSpawns, setPmcSpawns] = useState<MapPmcSpawnsData>(
     () => cache.get(cacheKey)?.pmcSpawns ?? {},
+  );
+  const [untarSpawns, setUntarSpawns] = useState<MapUntarSpawnsData>(
+    () => cache.get(cacheKey)?.untarSpawns ?? {},
   );
   const [loading, setLoading] = useState(() => !cache.has(cacheKey));
   const [error, setError] = useState<string | null>(null);
@@ -23,6 +26,7 @@ export function useMapExtracts(lang: 'es' | 'en', gameMode: GameMode) {
     if (cached) {
       setExtracts(cached.extracts);
       setPmcSpawns(cached.pmcSpawns);
+      setUntarSpawns(cached.untarSpawns ?? {});
       setLoading(false);
       setError(null);
       return;
@@ -37,6 +41,7 @@ export function useMapExtracts(lang: 'es' | 'en', gameMode: GameMode) {
         cache.set(cacheKey, data);
         setExtracts(data.extracts);
         setPmcSpawns(data.pmcSpawns);
+        setUntarSpawns(data.untarSpawns ?? {});
         setLoading(false);
       })
       .catch((err: unknown) => {
@@ -44,6 +49,7 @@ export function useMapExtracts(lang: 'es' | 'en', gameMode: GameMode) {
         setError(err instanceof Error ? err.message : String(err));
         setExtracts({});
         setPmcSpawns({});
+        setUntarSpawns({});
         setLoading(false);
       });
 
@@ -52,5 +58,5 @@ export function useMapExtracts(lang: 'es' | 'en', gameMode: GameMode) {
     };
   }, [cacheKey, lang, gameMode]);
 
-  return { extracts, pmcSpawns, loading, error };
+  return { extracts, pmcSpawns, untarSpawns, loading, error };
 }

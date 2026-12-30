@@ -8,7 +8,10 @@ import type {
   RouteMapsData,
 } from '../types/routes';
 import type { MapExtractsData } from '../utils/mapExtracts';
-import type { MapPmcSpawnsData } from '../utils/mapSpawns';
+import type {
+  MapPmcSpawnsData,
+  MapUntarSpawnsData,
+} from '../utils/mapSpawns';
 import { groupActiveTasksByMap, groupTasksByMap } from '../utils/objectives';
 import {
   ANY_MAP_ID,
@@ -33,6 +36,7 @@ interface ActiveTasksViewProps {
   onEnsureFixedImage?: (pointId: string) => Promise<string | undefined>;
   mapExtracts?: MapExtractsData;
   mapPmcSpawns?: MapPmcSpawnsData;
+  mapUntarSpawns?: MapUntarSpawnsData;
   routeColorLabels?: RouteColorLabels;
   selectedId: string | null;
   t: Translations;
@@ -73,6 +77,7 @@ export function ActiveTasksView({
   onEnsureFixedImage,
   mapExtracts = {},
   mapPmcSpawns = {},
+  mapUntarSpawns = {},
   routeColorLabels = {},
   selectedId,
   t,
@@ -158,6 +163,7 @@ export function ActiveTasksView({
           onEnsureFixedImage={onEnsureFixedImage}
           mapExtracts={mapExtracts[openMap.normalizedName] ?? []}
           mapPmcSpawns={mapPmcSpawns[openMap.normalizedName] ?? []}
+          mapUntarSpawns={mapUntarSpawns[openMap.normalizedName] ?? []}
           colorLabels={routeColorLabels}
           tarkovDevUrl={getTarkovDevMapUrl(openMap.normalizedName)}
           t={t}

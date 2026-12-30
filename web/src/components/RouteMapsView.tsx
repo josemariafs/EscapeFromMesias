@@ -46,7 +46,11 @@ import {
 import {
   PMC_SPAWN_COLOR,
   PMC_SPAWN_ICON_URL,
+  UNTAR_SPAWN_COLOR,
+  UNTAR_SPAWN_ICON_URL,
   type MapPmcSpawnMarker,
+  type MapUntarSpawnMarker,
+  type UntarSpawnKind,
 } from '../utils/mapSpawns';
 import { getMapSvgUrl, ROUTE_MAPS } from '../utils/maps';
 import { FixedLayerToggles } from './FixedLayerToggles';
@@ -59,6 +63,12 @@ import {
 } from './MapFloatingTooltip';
 
 const MARKER_DRAG_THRESHOLD_SQ = 25; // 5px
+const UNTAR_KIND_LABELS: Record<UntarSpawnKind, string> = {
+  patrol: 'Patrol',
+  qrf: 'QRF',
+  sniper: 'Sniper',
+  security: 'Security',
+};
 
 export type RouteMapsViewMode = 'user' | 'admin';
 
@@ -89,6 +99,8 @@ interface RouteMapsViewProps {
   mapExtracts?: MapExtractMarker[];
   /** Spawns PMC del mapa seleccionado (automáticos). */
   mapPmcSpawns?: MapPmcSpawnMarker[];
+  /** Spawns UNTAR Control del mapa seleccionado (automáticos, Season 2). */
+  mapUntarSpawns?: MapUntarSpawnMarker[];
   selectedColor: string;
   colorLabels: RouteColorLabels;
   onChangeColor: (color: string) => void;
@@ -167,6 +179,7 @@ export function RouteMapsView({
   fixedPoints = [],
   mapExtracts = [],
   mapPmcSpawns = [],
+  mapUntarSpawns = [],
   selectedColor,
   colorLabels,
   onChangeColor,
@@ -219,6 +232,7 @@ export function RouteMapsView({
     documentStyle: boolean;
   } | null>(null);
   const [imageModal, setImageModal] = useState<{
+    pointId: string;
     src: string;
     label: string;
     description: string;
@@ -252,9 +266,17 @@ export function RouteMapsView({
     [mapPmcSpawns, fixedLayerVisibility],
   );
 
+  const visibleUntarSpawns = useMemo(
+    () => (fixedLayerVisibility['untar-control'] ? mapUntarSpawns : []),
+    [mapUntarSpawns, fixedLayerVisibility],
+  );
+
   const fixedTotalCount = fixedPoints.length + mapExtracts.length;
   const anyFixedLayerVisible =
-    visibleFixedPoints.length > 0 || visibleExtracts.length > 0 || visiblePmcSpawns.length > 0;
+    visibleFixedPoints.length > 0 ||
+    visibleExtracts.length > 0 ||
+    visiblePmcSpawns.length > 0 ||
+    visibleUntarSpawns.length > 0;
   const [dragState, setDragState] = useState<{
     id: string;
     kind: 'personal' | 'fixed';
@@ -565,13 +587,14 @@ export function RouteMapsView({
   }, [isAdmin, selectedColor, onChangeColor]);
 
   const openPointImageModal = useCallback((
+    pointId: string,
     src: string,
     label: string,
     documentStyle = false,
     description = '',
   ) => {
     setImageTooltip(null);
-    setImageModal({ src, label, description, documentStyle });
+    setImageModal({ pointId, src, label, description, documentStyle });
   }, [setImageModal, setImageTooltip]);
 
   const colorInputValue = (ROUTE_POINT_COLORS as readonly string[]).includes(selectedColor)
@@ -829,6 +852,7 @@ export function RouteMapsView({
             fixedPoints={fixedPoints}
             extracts={mapExtracts}
             pmcSpawns={mapPmcSpawns}
+            untarSpawns={mapUntarSpawns}
             visibility={fixedLayerVisibility}
             onToggle={toggleFixedLayer}
             t={t}
@@ -1029,6 +1053,7 @@ export function RouteMapsView({
                               type="button"
                               className="route-maps-image-thumb-btn"
                               onClick={() => openPointImageModal(
+                                point.id,
                                 point.imageUrl!,
                                 imageCaption,
                                 documentStyle,
@@ -1364,6 +1389,67 @@ export function RouteMapsView({
               </button>
             );
           })}
+          {visibleUntarSpawns.map((spawn) => {
+            const pos = projectMarker(spawn.left, spawn.top);
+            if (!pos) return null;
+            const isHovered =
+              hoveredPointId === spawn.id || extractTooltip?.id === spawn.id;
+            const kindLabel = UNTAR_KIND_LABELS[spawn.kind];
+            return (
+              <button
+                key={spawn.id}
+                type="button"
+                className={[
+                  'route-map-marker',
+                  'route-map-marker--fixed',
+                  'route-map-marker--icon',
+                  'route-map-marker--untar',
+                  isHovered ? 'route-map-marker--hovered' : '',
+                ].filter(Boolean).join(' ')}
+                style={{
+                  left: pos.x,
+                  top: pos.y,
+                  '--route-marker-color': UNTAR_SPAWN_COLOR,
+                  zIndex: isHovered ? 4 : 2,
+                } as CSSProperties}
+                aria-label={`${t.routesUntarControl} — ${kindLabel}`}
+                onMouseEnter={(e) => {
+                  if (imageModal || dragState) return;
+                  const rect = e.currentTarget.getBoundingClientRect();
+                  setPointHovered(spawn.id, {
+                    scrollList: false,
+                    label: t.routesUntarControl,
+                    anchorEl: e.currentTarget,
+                  });
+                  setExtractTooltip({
+                    id: spawn.id,
+                    x: rect.left + rect.width / 2,
+                    y: rect.top,
+                    title: t.routesUntarControl,
+                    subtitle: `${t.routesUntarSpawnTooltip} · ${kindLabel}`,
+                    iconSrc: UNTAR_SPAWN_ICON_URL,
+                    iconAlt: t.routesUntarControl,
+                    accent: UNTAR_SPAWN_COLOR,
+                  });
+                }}
+                onMouseLeave={() => {
+                  if (dragState) return;
+                  setPointHovered(null);
+                  setExtractTooltip(null);
+                }}
+                onClick={(e) => e.stopPropagation()}
+              >
+                <span className="route-map-marker-body">
+                  <img
+                    className="route-map-marker-icon route-map-marker-icon--spawn"
+                    src={UNTAR_SPAWN_ICON_URL}
+                    alt=""
+                    draggable={false}
+                  />
+                </span>
+              </button>
+            );
+          })}
           {visibleExtracts.map((extract) => {
             const pos = projectMarker(extract.left, extract.top);
             if (!pos) return null;
@@ -1519,6 +1605,7 @@ export function RouteMapsView({
                       const src = point.imageUrl ?? await onEnsureFixedImage?.(point.id);
                       if (src) {
                         openPointImageModal(
+                          point.id,
                           src,
                           imageCaption,
                           documentStyle,
@@ -1669,22 +1756,38 @@ export function RouteMapsView({
                   ? (imageModal.label || t.adminMarkerTypeUcDocument)
                   : (imageModal.label || t.routesPointImageModal)}
               </h3>
-              <button
-                type="button"
-                className="btn btn-ghost route-point-image-modal-close"
-                onClick={() => setImageModal(null)}
-              >
-                {t.close}
-              </button>
+              <div className="route-point-image-modal-actions">
+                {isAdmin && onRemoveFixedPoint && imageModal.pointId && (
+                  <button
+                    type="button"
+                    className="btn btn-wipe route-point-image-modal-delete"
+                    disabled={busy}
+                    onClick={() => {
+                      const pointId = imageModal.pointId;
+                      setImageModal(null);
+                      onRemoveFixedPoint(pointId);
+                    }}
+                  >
+                    {t.adminDeletePoint}
+                  </button>
+                )}
+                <button
+                  type="button"
+                  className="btn btn-ghost route-point-image-modal-close"
+                  onClick={() => setImageModal(null)}
+                >
+                  {t.close}
+                </button>
+              </div>
             </header>
             <div className="route-point-image-modal-body">
               {imageModal.documentStyle && imageModal.label && (
                 <p className="route-point-image-modal-doc-title">{imageModal.label}</p>
               )}
+              <img src={imageModal.src} alt={imageModal.label || t.routesPointImageModal} />
               {imageModal.description && (
                 <p className="route-point-image-modal-doc-desc">{imageModal.description}</p>
               )}
-              <img src={imageModal.src} alt={imageModal.label || t.routesPointImageModal} />
             </div>
           </div>
         </div>

@@ -101,26 +101,6 @@
     ],
     "svgBounds": null
   },
-  "the-lab": {
-    "transform": [
-      0.575,
-      281.2,
-      0.575,
-      193.7
-    ],
-    "coordinateRotation": 270,
-    "bounds": [
-      [
-        -80,
-        -477
-      ],
-      [
-        -287,
-        -193
-      ]
-    ],
-    "svgBounds": null
-  },
   "lighthouse": {
     "transform": [
       0.2,
@@ -144,32 +124,23 @@
   },
   "reserve": {
     "transform": [
-      0.395,
-      122,
-      0.395,
-      137.65
+      5.141639635955,
+      1725.41081788,
+      5.142472366172,
+      1427.225683215
     ],
-    "coordinateRotation": 180,
+    "coordinateRotation": -164.7454194265,
     "bounds": [
       [
-        289,
-        -293
+        250.730139,
+        -356.05106
       ],
       [
-        -303,
-        244
+        -488.864335,
+        406.995679
       ]
     ],
-    "svgBounds": [
-      [
-        289,
-        -274
-      ],
-      [
-        -303,
-        272
-      ]
-    ]
+    "svgBounds": null
   },
   "shoreline": {
     "transform": [

@@ -17,7 +17,7 @@ interface MarkerTypeSelectorProps {
   includeUcDocument?: boolean;
 }
 
-/** Selector de tipo de marcador fijo: normal, Documento UC y pisos (-1, 1, 2, 3). */
+/** Selector de tipo de marcador fijo: normal, Documento UC y pisos (-1, 1, 2, 3, 4). */
 export function MarkerTypeSelector({
   value,
   onChange,

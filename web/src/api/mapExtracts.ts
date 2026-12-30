@@ -6,8 +6,12 @@ import {
 } from '../utils/mapExtracts';
 import {
   projectPmcSpawnToMap,
+  projectUntarSpawnToMap,
+  untarSpawnKindFromCategories,
   type MapPmcSpawnMarker,
   type MapPmcSpawnsData,
+  type MapUntarSpawnMarker,
+  type MapUntarSpawnsData,
 } from '../utils/mapSpawns';
 
 const JSON_API_BASE = 'https://json.tarkov.dev';
@@ -25,6 +29,7 @@ interface JsonMapExtract {
 interface JsonMapSpawn {
   position?: MapPosition | null;
   sides?: string[] | null;
+  categories?: string[] | null;
   zoneName?: string | null;
 }
 
@@ -39,6 +44,7 @@ interface JsonMapWithExtracts {
 export interface MapGeoData {
   extracts: MapExtractsData;
   pmcSpawns: MapPmcSpawnsData;
+  untarSpawns: MapUntarSpawnsData;
 }
 
 function translate(dict: LocaleDict | undefined, key: string | null | undefined, fallback = ''): string {
@@ -81,6 +87,7 @@ export async function fetchMapGeoData(
   const mapsLocale = mapsLocaleRes.data ?? {};
   const byMap: MapExtractsData = {};
   const spawnsByMap: MapPmcSpawnsData = {};
+  const untarByMap: MapUntarSpawnsData = {};
 
   for (const raw of Object.values(mapsRes.data?.maps ?? {})) {
     if (!raw?.normalizedName) continue;
@@ -102,6 +109,22 @@ export async function fetchMapGeoData(
 
     if (Array.isArray(raw.spawns)) {
       raw.spawns.forEach((spawn, spawnIndex) => {
+        const untarKind = untarSpawnKindFromCategories(spawn.categories);
+        if (untarKind) {
+          const untarMarker = projectUntarSpawnToMap(
+            raw.normalizedName,
+            { ...spawn, kind: untarKind },
+            spawnIndex,
+          );
+          if (untarMarker) {
+            const list = untarByMap[untarMarker.mapKey]
+              ?? (untarByMap[untarMarker.mapKey] = []);
+            if (!list.some((existing) => existing.id === untarMarker.id)) {
+              list.push(untarMarker);
+            }
+          }
+          return;
+        }
         if (!(spawn.sides ?? []).includes('pmc')) return;
         const marker = projectPmcSpawnToMap(raw.normalizedName, spawn, spawnIndex);
         if (!marker) return;
@@ -116,7 +139,7 @@ export async function fetchMapGeoData(
     list.sort((a, b) => a.name.localeCompare(b.name) || a.faction.localeCompare(b.faction));
   }
 
-  return { extracts: byMap, pmcSpawns: spawnsByMap };
+  return { extracts: byMap, pmcSpawns: spawnsByMap, untarSpawns: untarByMap };
 }
 
 /** Extracciones PMC/SCAV/shared por mapa, proyectadas a % sobre el SVG. */
@@ -128,4 +151,11 @@ export async function fetchMapExtracts(
   return extracts;
 }
 
-export type { MapExtractMarker, MapExtractsData, MapPmcSpawnMarker, MapPmcSpawnsData };
+export type {
+  MapExtractMarker,
+  MapExtractsData,
+  MapPmcSpawnMarker,
+  MapPmcSpawnsData,
+  MapUntarSpawnMarker,
+  MapUntarSpawnsData,
+};

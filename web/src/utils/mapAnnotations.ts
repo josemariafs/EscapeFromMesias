@@ -11,18 +11,7 @@ export interface MapZoneAnnotation {
   height: number;
 }
 
-/** Reserve — Bunker anclado a la esquina superior derecha del mapa. */
-export const MAP_ZONE_ANNOTATIONS: MapZoneAnnotation[] = [
-  {
-    id: 'reserve-bunker',
-    mapKey: 'reserve',
-    label: 'Bunker',
-    right: 0,
-    top: 0,
-    width: 28,
-    height: 20,
-  },
-];
+export const MAP_ZONE_ANNOTATIONS: MapZoneAnnotation[] = [];
 
 export function getMapZoneAnnotations(mapKey: string): MapZoneAnnotation[] {
   return MAP_ZONE_ANNOTATIONS.filter((zone) => zone.mapKey === mapKey);

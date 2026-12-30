@@ -21,7 +21,12 @@ export interface RouteArrow {
 /** Preview de flecha mientras se arrastra. */
 export type RouteArrowDraft = Omit<RouteArrow, 'id'>;
 
-export type FloorMarkerType = 'floor-minus-1' | 'floor-1' | 'floor-2' | 'floor-3';
+export type FloorMarkerType =
+  | 'floor-minus-1'
+  | 'floor-1'
+  | 'floor-2'
+  | 'floor-3'
+  | 'floor-4';
 
 export type FixedMarkerType = 'default' | 'uc-document' | FloorMarkerType;
 
@@ -34,9 +39,10 @@ export const FLOOR_MARKER_TYPES: ReadonlyArray<{
   color: string;
 }> = [
   { type: 'floor-minus-1', label: '-1', color: '#d64545' },
-  { type: 'floor-1', label: '1', color: '#2f9e5b' },
-  { type: 'floor-2', label: '2', color: '#e08a1e' },
-  { type: 'floor-3', label: '3', color: '#8e5bd6' },
+  { type: 'floor-1', label: '1', color: '#4a4266' },
+  { type: 'floor-2', label: '2', color: '#6f3fa8' },
+  { type: 'floor-3', label: '3', color: '#a52fc9' },
+  { type: 'floor-4', label: '4', color: '#e62ac0' },
 ];
 
 export function floorMarkerInfo(

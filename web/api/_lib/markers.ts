@@ -5,6 +5,7 @@ export const FIXED_MARKER_TYPES = [
   'floor-1',
   'floor-2',
   'floor-3',
+  'floor-4',
 ] as const;
 
 /** Tipos retirados (se ignoran en lectura). */

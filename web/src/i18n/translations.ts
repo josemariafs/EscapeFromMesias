@@ -249,6 +249,8 @@ export interface Translations {
   routesHideLayer: (name: string) => string;
   routesPmcSpawns: string;
   routesPmcSpawnTooltip: string;
+  routesUntarControl: string;
+  routesUntarSpawnTooltip: string;
   routesExtractPmc: string;
   routesExtractScav: string;
   routesExtractShared: string;
@@ -673,6 +675,8 @@ export const translations: Record<Lang, Translations> = {
     routesHideLayer: (name) => `Ocultar ${name}`,
     routesPmcSpawns: 'Spawns PMC',
     routesPmcSpawnTooltip: 'Punto de spawn PMC',
+    routesUntarControl: 'UNTAR Control',
+    routesUntarSpawnTooltip: 'Punto UNTAR',
     routesExtractPmc: 'Extractos PMC',
     routesExtractScav: 'Extractos Scav',
     routesExtractShared: 'Extracto compartido',
@@ -1142,6 +1146,8 @@ export const translations: Record<Lang, Translations> = {
     routesHideLayer: (name) => `Hide ${name}`,
     routesPmcSpawns: 'PMC spawns',
     routesPmcSpawnTooltip: 'PMC spawn point',
+    routesUntarControl: 'UNTAR Control',
+    routesUntarSpawnTooltip: 'UNTAR point',
     routesExtractPmc: 'PMC extracts',
     routesExtractScav: 'Scav extracts',
     routesExtractShared: 'Shared extract',

@@ -6,7 +6,8 @@ export type FixedLayerId =
   | 'default'
   | 'pmc-spawn'
   | 'extract-pmc'
-  | 'extract-scav';
+  | 'extract-scav'
+  | 'untar-control';
 
 export type FixedLayerVisibility = Record<FixedLayerId, boolean>;
 
@@ -15,16 +16,18 @@ export const FIXED_LAYER_IDS: FixedLayerId[] = [
   'pmc-spawn',
   'extract-pmc',
   'extract-scav',
+  'untar-control',
 ];
 
-/** v3: se retiran las capas de documentos de Kord Breach. */
-const STORAGE_KEY = 'efg-fixed-layer-visibility:v3';
+/** v4: nueva capa opcional UNTAR Control (Season 2). */
+const STORAGE_KEY = 'efg-fixed-layer-visibility:v4';
 
 const DEFAULT_VISIBILITY: FixedLayerVisibility = {
   default: true,
   'pmc-spawn': false,
   'extract-pmc': false,
   'extract-scav': false,
+  'untar-control': false,
 };
 
 function readStored(): FixedLayerVisibility {
