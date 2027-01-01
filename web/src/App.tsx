@@ -38,7 +38,11 @@ import { useStoryProgress } from './hooks/useStoryProgress';
 import { useTarkovLogSync } from './hooks/useTarkovLogSync';
 import { useTasks } from './hooks/useTasks';
 import { storylineData } from './utils/storylineData';
-import { recalculateStates, sortTasksForDisplay } from './utils/unlock';
+import {
+  getDependentTasksByPrerequisite,
+  recalculateStates,
+  sortTasksForDisplay,
+} from './utils/unlock';
 import { isStoryApiTask } from './utils/taskCategory';
 import { ANY_MAP_ID, getMapGroupKey, getMapGroupLabel, getTaskMaps } from './utils/maps';
 import { MIN_VALID_TASK_COUNT, type GameMode } from './types';
@@ -321,6 +325,11 @@ export default function App() {
 
   const tasksById = useMemo(
     () => new Map(tasks.map((task) => [task.id, task])),
+    [tasks],
+  );
+
+  const dependentTasksByPrerequisite = useMemo(
+    () => getDependentTasksByPrerequisite(tasks),
     [tasks],
   );
 
@@ -992,6 +1001,8 @@ export default function App() {
               }}
               lockedIds={logLockedIds}
               showActionsColumn={!isLogsMode}
+              dependentTasksByPrerequisite={dependentTasksByPrerequisite}
+              locale={locale}
             />
           ) : isStoryTab ? (
             <StoryView
@@ -1026,6 +1037,8 @@ export default function App() {
               onReset={guardedResetTask}
               lockedIds={logLockedIds}
               showActionsColumn={!isLogsMode}
+              dependentTasksByPrerequisite={dependentTasksByPrerequisite}
+              locale={locale}
             />
           ) : filteredTasks.length === 0 ? (
             <p className="empty-list">{t.noTasksFilter}</p>
@@ -1045,6 +1058,9 @@ export default function App() {
                   onReset={() => guardedResetTask(task.id)}
                   locked={isLogsMode}
                   showActions={!isLogsMode}
+                  dependentTasks={dependentTasksByPrerequisite.get(task.id) ?? []}
+                  taskStates={effectiveTaskStates}
+                  locale={locale}
                 />
               );
             })

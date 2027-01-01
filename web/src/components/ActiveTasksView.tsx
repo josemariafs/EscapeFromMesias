@@ -63,6 +63,9 @@ interface ActiveTasksViewProps {
   lockedIds?: Set<string>;
   /** false en modo Logs: el progreso es automático. */
   showActionsColumn?: boolean;
+  /** Mapa prerrequisito -> misiones posteriores que la requieren. */
+  dependentTasksByPrerequisite?: Map<string, Task[]>;
+  locale?: string;
 }
 
 export function ActiveTasksView({
@@ -96,6 +99,8 @@ export function ActiveTasksView({
   onRemoveRouteArrow,
   lockedIds,
   showActionsColumn = true,
+  dependentTasksByPrerequisite,
+  locale,
 }: ActiveTasksViewProps) {
   const [openMap, setOpenMap] = useState<{
     normalizedName: string;
@@ -271,6 +276,8 @@ export function ActiveTasksView({
               onComplete={onComplete}
               onReset={onReset}
               lockedIds={lockedIds}
+              dependentTasksByPrerequisite={dependentTasksByPrerequisite}
+              locale={locale}
             />
           ) : (
             <div className="map-section-grid">
@@ -289,6 +296,9 @@ export function ActiveTasksView({
                     onReset={() => onReset(task.id)}
                     locked={lockedIds?.has(task.id) ?? false}
                     showActions={showActionsColumn}
+                    dependentTasks={dependentTasksByPrerequisite?.get(task.id) ?? []}
+                    taskStates={taskStates}
+                    locale={locale}
                   />
                 );
               })}

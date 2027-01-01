@@ -326,6 +326,7 @@ export interface Translations {
   minLevel: string;
   faction: string;
   kappaRequired: string;
+  prerequisiteFor: (n: number) => string;
   viewWiki: string;
   viewWikiOn: string;
   prevQuests: string;
@@ -757,6 +758,7 @@ export const translations: Record<Lang, Translations> = {
     minLevel: 'Nivel mín.',
     faction: 'Facción',
     kappaRequired: 'Requerida para Kappa',
+    prerequisiteFor: (n) => (n === 1 ? 'Requisito de 1 misión' : `Requisito de ${n} misiones`),
     viewWiki: 'Ver en Wiki',
     viewWikiOn: 'Ver en',
     prevQuests: 'Misiones previas',
@@ -1228,6 +1230,7 @@ export const translations: Record<Lang, Translations> = {
     minLevel: 'Min. level',
     faction: 'Faction',
     kappaRequired: 'Required for Kappa',
+    prerequisiteFor: (n) => (n === 1 ? 'Required for 1 quest' : `Required for ${n} quests`),
     viewWiki: 'View on Wiki',
     viewWikiOn: 'View on',
     prevQuests: 'Previous quests',

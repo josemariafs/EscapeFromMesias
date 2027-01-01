@@ -5,6 +5,7 @@ import { getTraderImagePath } from '../utils/traderImages';
 import { getQuestItemRequirements, getRequiredLoyaltyLevel } from '../utils/unlock';
 import { getMapGroupLabel } from '../utils/maps';
 import { useGoalHighlight } from '../context/GoalsContext';
+import { TaskPrereqBadge } from './TaskPrereqBadge';
 
 interface TaskTableViewProps {
   tasks: Task[];
@@ -19,6 +20,9 @@ interface TaskTableViewProps {
   lockedIds?: Set<string>;
   /** false en modo Logs: el progreso es automático. */
   showActionsColumn?: boolean;
+  /** Mapa prerrequisito -> misiones posteriores que la requieren. */
+  dependentTasksByPrerequisite?: Map<string, Task[]>;
+  locale?: string;
 }
 
 export function TaskTableView({
@@ -32,6 +36,8 @@ export function TaskTableView({
   onReset,
   lockedIds,
   showActionsColumn = true,
+  dependentTasksByPrerequisite,
+  locale,
 }: TaskTableViewProps) {
   const [lockedExpanded, setLockedExpanded] = useState(false);
 
@@ -81,6 +87,8 @@ export function TaskTableView({
     onReset,
     lockedIds,
     showActionsColumn,
+    dependentTasksByPrerequisite,
+    locale,
   };
 
   return (
@@ -124,6 +132,8 @@ export interface TaskTableSectionProps {
   onComplete: (id: string) => void;
   onReset: (id: string) => void;
   lockedIds?: Set<string>;
+  dependentTasksByPrerequisite?: Map<string, Task[]>;
+  locale?: string;
 }
 
 type SortColumn = 'name' | 'map' | 'trader';
@@ -154,6 +164,8 @@ export function TaskTableSection({
   onComplete,
   onReset,
   lockedIds,
+  dependentTasksByPrerequisite,
+  locale,
 }: TaskTableSectionProps) {
   const [sort, setSort] = useState<{ column: SortColumn; direction: SortDirection }>({
     column: 'name',
@@ -246,6 +258,9 @@ export function TaskTableSection({
                   onComplete={() => onComplete(task.id)}
                   onReset={() => onReset(task.id)}
                   locked={lockedIds?.has(task.id) ?? false}
+                  taskStates={taskStates}
+                  dependentTasks={dependentTasksByPrerequisite?.get(task.id) ?? []}
+                  locale={locale}
                 />
               ))}
             </tbody>
@@ -268,6 +283,9 @@ interface TaskTableRowProps {
   onComplete: () => void;
   onReset: () => void;
   locked?: boolean;
+  taskStates: Record<string, TaskProgressState>;
+  dependentTasks?: Task[];
+  locale?: string;
 }
 
 function TaskTableRow({
@@ -282,6 +300,9 @@ function TaskTableRow({
   onComplete,
   onReset,
   locked = false,
+  taskStates,
+  dependentTasks = [],
+  locale,
 }: TaskTableRowProps) {
   const requiredItems = getQuestItemRequirements(task);
   const traderImage = getTraderImagePath(task.trader);
@@ -324,6 +345,14 @@ function TaskTableRow({
             </span>
           )}
         </span>
+        {dependentTasks.length > 0 && (
+          <TaskPrereqBadge
+            dependentTasks={dependentTasks}
+            taskStates={taskStates}
+            t={t}
+            locale={locale}
+          />
+        )}
       </td>
       {showMapColumn && <td>{task.map ? getMapGroupLabel(task.map) : t.anyMap}</td>}
       <td className="task-table-cell-items">

@@ -33,6 +33,28 @@ function isReputationRequirement(requirementType: string): boolean {
   return requirementType === 'reputation' || requirementType === 'standing';
 }
 
+/**
+ * Mapa: id de misión prerrequisito -> misiones posteriores que la requieren.
+ * Sirve para señalizar qué misiones son requisito de otras y previsualizarlas.
+ */
+export function getDependentTasksByPrerequisite(tasks: Task[]): Map<string, Task[]> {
+  const dependents = new Map<string, Task[]>();
+  for (const task of tasks) {
+    for (const req of task.taskRequirements) {
+      const prereqId = req.task.id;
+      if (!prereqId || prereqId === task.id) continue;
+      const list = dependents.get(prereqId);
+      if (list) {
+        if (!list.some((existing) => existing.id === task.id)) list.push(task);
+      } else {
+        dependents.set(prereqId, [task]);
+      }
+    }
+  }
+  for (const list of dependents.values()) list.sort((a, b) => a.name.localeCompare(b.name));
+  return dependents;
+}
+
 /** Loyalty Level mínimo exigido por los requisitos de comerciante de la misión (0 = sin requisito LL). */
 export function getRequiredLoyaltyLevel(task: Task): number {
   let max = 0;

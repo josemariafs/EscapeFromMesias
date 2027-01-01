@@ -3692,6 +3692,53 @@ button.route-map-marker {
   color: var(--accent);
 }
 
+.task-prereq-badge {
+  display: inline-flex;
+  align-items: center;
+  width: fit-content;
+  margin-top: 0.3rem;
+  font-size: 0.6rem;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  padding: 0.1rem 0.4rem;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.03);
+  color: var(--text-muted);
+  border: 1px solid var(--border);
+  white-space: nowrap;
+  cursor: help;
+}
+
+.task-prereq-badge:hover {
+  color: var(--text);
+  border-color: #3a3a3e;
+}
+
+.task-card .task-prereq-badge {
+  margin: 0 0 0.5rem;
+}
+
+.prereq-preview-popover {
+  position: fixed;
+  z-index: 1000;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  width: min(320px, calc(100vw - 16px));
+  max-height: min(440px, calc(100vh - 16px));
+  overflow-y: auto;
+  pointer-events: none;
+}
+
+.task-preview-tooltip.is-stacked {
+  position: static;
+  transform: none;
+  width: auto;
+  max-height: none;
+  overflow: visible;
+}
+
 .task-name {
   margin: 0 0 0.5rem;
   font-size: 1rem;

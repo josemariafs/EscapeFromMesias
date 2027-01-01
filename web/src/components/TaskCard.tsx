@@ -5,6 +5,7 @@ import { getTraderImagePath } from '../utils/traderImages';
 import { getQuestItemRequirements, getRequiredLoyaltyLevel } from '../utils/unlock';
 import { getMapGroupLabel } from '../utils/maps';
 import { useGoalHighlight } from '../context/GoalsContext';
+import { TaskPrereqBadge } from './TaskPrereqBadge';
 
 interface TaskCardProps {
   task: Task;
@@ -19,6 +20,11 @@ interface TaskCardProps {
   locked?: boolean;
   /** false en modo Logs: no mostrar botones de progreso. */
   showActions?: boolean;
+  /** Misiones posteriores que requieren esta misión. */
+  dependentTasks?: Task[];
+  /** Estados de las misiones para la vista previa de las dependientes. */
+  taskStates?: Record<string, TaskProgressState>;
+  locale?: string;
 }
 
 export function TaskCard({
@@ -32,6 +38,9 @@ export function TaskCard({
   onReset,
   locked = false,
   showActions = true,
+  dependentTasks = [],
+  taskStates = {},
+  locale,
 }: TaskCardProps) {
   const requiredItems = getQuestItemRequirements(task);
   const traderImage = getTraderImagePath(task.trader);
@@ -77,6 +86,15 @@ export function TaskCard({
       </div>
 
       <h3 className="task-name">{task.name}</h3>
+
+      {dependentTasks.length > 0 && (
+        <TaskPrereqBadge
+          dependentTasks={dependentTasks}
+          taskStates={taskStates}
+          t={t}
+          locale={locale}
+        />
+      )}
 
       <div className="task-meta">
         <span className="trader-tag">{task.trader.name}</span>
