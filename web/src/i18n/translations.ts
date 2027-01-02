@@ -327,6 +327,7 @@ export interface Translations {
   faction: string;
   kappaRequired: string;
   prerequisiteFor: (n: number) => string;
+  goalBadge: string;
   viewWiki: string;
   viewWikiOn: string;
   prevQuests: string;
@@ -440,7 +441,7 @@ export const translations: Record<Lang, Translations> = {
     goalsNoTasks: 'No se han encontrado las misiones de este objetivo en el modo actual.',
     goalsProgress: (completed, total) => `${completed} / ${total} completadas`,
     goalsTreeHint:
-      'Las misiones anidadas son requisitos previos: completa primero las inferiores hasta llegar al objetivo.',
+      'Las misiones anidadas son requisitos previos: completa primero las inferiores hasta llegar al objetivo. Las líneas discontinuas son alternativas (no todas son necesarias).',
     goalsZoomControls: 'Controles de zoom del árbol',
     goalsZoomIn: 'Acercar',
     goalsZoomOut: 'Alejar',
@@ -452,7 +453,7 @@ export const translations: Record<Lang, Translations> = {
       'Filtra misiones por recompensas útiles (cases, contenedores, THICC, médicos, injectores…). Selecciona una para añadirla como objetivo.',
     goalsRewardCategoryAll: 'Todas',
     goalsRewardCategoryCases: 'Cases y contenedores',
-    goalsRewardCategorySecure: 'Contenedores seguros',
+    goalsRewardCategorySecure: 'Deep Goals',
     goalsRewardSearchPlaceholder: 'Buscar recompensa o misión (ej. THICC, médico, injector)…',
     goalsRewardNoResults: 'No hay recompensas relevantes que coincidan con el filtro en este modo.',
     goalsRewardResultsCount: (count) => `${count} misiones con recompensa`,
@@ -759,6 +760,7 @@ export const translations: Record<Lang, Translations> = {
     faction: 'Facción',
     kappaRequired: 'Requerida para Kappa',
     prerequisiteFor: (n) => (n === 1 ? 'Requisito de 1 misión' : `Requisito de ${n} misiones`),
+    goalBadge: 'Goal',
     viewWiki: 'Ver en Wiki',
     viewWikiOn: 'Ver en',
     prevQuests: 'Misiones previas',
@@ -912,7 +914,7 @@ export const translations: Record<Lang, Translations> = {
     goalsNoTasks: 'No quests were found for this goal in the current mode.',
     goalsProgress: (completed, total) => `${completed} / ${total} completed`,
     goalsTreeHint:
-      'Nested quests are prerequisites: complete the lower ones first until you reach the goal.',
+      'Nested quests are prerequisites: complete the lower ones first until you reach the goal. Dashed lines are alternatives (not all of them are needed).',
     goalsZoomControls: 'Tree zoom controls',
     goalsZoomIn: 'Zoom in',
     goalsZoomOut: 'Zoom out',
@@ -924,7 +926,7 @@ export const translations: Record<Lang, Translations> = {
       'Filter quests by useful rewards (cases, containers, THICC, medical, injector…). Select one to add it as a goal.',
     goalsRewardCategoryAll: 'All',
     goalsRewardCategoryCases: 'Cases & containers',
-    goalsRewardCategorySecure: 'Secure containers',
+    goalsRewardCategorySecure: 'Deep Goals',
     goalsRewardSearchPlaceholder: 'Search reward or quest (e.g. THICC, medical, injector)…',
     goalsRewardNoResults: 'No relevant rewards match the filter in this mode.',
     goalsRewardResultsCount: (count) => `${count} reward quests`,
@@ -1231,6 +1233,7 @@ export const translations: Record<Lang, Translations> = {
     faction: 'Faction',
     kappaRequired: 'Required for Kappa',
     prerequisiteFor: (n) => (n === 1 ? 'Required for 1 quest' : `Required for ${n} quests`),
+    goalBadge: 'Goal',
     viewWiki: 'View on Wiki',
     viewWikiOn: 'View on',
     prevQuests: 'Previous quests',

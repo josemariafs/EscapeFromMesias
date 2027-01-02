@@ -117,6 +117,8 @@ interface MapViewerModalProps {
   onClose: () => void;
   onSetCustomMapMarker: (mapKey: string, taskId: string, pin: CustomMapMarkerPin) => void;
   onClearCustomMapMarker: (mapKey: string, taskId: string) => void;
+  /** Marca/desmarca un objetivo como completado desde la leyenda del mapa. */
+  onToggleObjective?: (taskId: string, objectiveId: string) => void;
   /** Clic en el mapa (sin modo colocar misión) → punto personal. */
   onAddRoutePoint?: (left: number, top: number) => void;
   /** Clic en un pin personal → eliminarlo. */
@@ -246,6 +248,7 @@ export function MapViewerModal({
   onClose,
   onSetCustomMapMarker,
   onClearCustomMapMarker,
+  onToggleObjective,
   onAddRoutePoint,
   onRemoveRoutePoint,
   onUpdateRoutePointLabel,
@@ -385,6 +388,15 @@ export function MapViewerModal({
     [mapKey, mapTasks, completedObjectives, customMapMarkers],
   );
 
+  /** Leyenda: incluye objetivos ya completados para mostrarlos con su check. */
+  const legendMarkers = useMemo(
+    () =>
+      getAllMapMarkers(mapKey, mapTasks, completedObjectives, customMapMarkers, {
+        includeCompleted: true,
+      }),
+    [mapKey, mapTasks, completedObjectives, customMapMarkers],
+  );
+
   const tasksById = useMemo(
     () => new Map(mapTasks.map((task) => [task.id, task])),
     [mapTasks],
@@ -401,11 +413,16 @@ export function MapViewerModal({
         traderImage: string | null;
         requiredItems: QuestItemRequirement[];
         custom: boolean;
-        points: Array<{ id: string; description: string; custom: boolean }>;
+        points: Array<{
+          id: string;
+          objectiveId?: string;
+          description: string;
+          custom: boolean;
+        }>;
       }
     >();
 
-    for (const marker of markers) {
+    for (const marker of legendMarkers) {
       let entry = byTask.get(marker.taskId);
       if (!entry) {
         const task = tasksById.get(marker.taskId);
@@ -423,6 +440,7 @@ export function MapViewerModal({
       if (marker.custom) entry.custom = true;
       entry.points.push({
         id: marker.id,
+        objectiveId: marker.custom ? undefined : marker.objectiveId,
         description: marker.custom
           ? ''
           : marker.objectiveDescription.trim(),
@@ -431,7 +449,7 @@ export function MapViewerModal({
     }
 
     return [...byTask.values()];
-  }, [markers, tasksById]);
+  }, [legendMarkers, tasksById]);
 
   useEffect(() => {
     setHiddenQuestMarkerIds(readHiddenQuestMarkers(mapKey));
@@ -1045,7 +1063,7 @@ export function MapViewerModal({
                   );
                 })}
                 {markers.map((marker) => {
-                  if (hiddenQuestMarkerIds.has(marker.id)) return null;
+                  if (marker.custom && hiddenQuestMarkerIds.has(marker.id)) return null;
                   const pos = projectMarker(marker.left, marker.top);
                   if (!pos) return null;
                   const description = marker.custom
@@ -1088,6 +1106,12 @@ export function MapViewerModal({
                       }}
                       onClick={(e) => {
                         e.stopPropagation();
+                        if (!marker.custom && onToggleObjective) {
+                          onToggleObjective(marker.taskId, marker.objectiveId);
+                          setMapTooltip(null);
+                          setHighlightedMarkerId(null);
+                          return;
+                        }
                         hideQuestMarker(marker.id);
                       }}
                     >
@@ -1299,7 +1323,9 @@ export function MapViewerModal({
                 <div className="map-modal-legend-section">
                   <h4>
                     {t.mapMarkersTitle(
-                      markers.filter((marker) => !hiddenQuestMarkerIds.has(marker.id)).length,
+                      legendMarkers.filter(
+                        (marker) => !marker.custom || !hiddenQuestMarkerIds.has(marker.id),
+                      ).length,
                     )}
                   </h4>
                   <ul className="map-modal-legend-list">
@@ -1353,7 +1379,18 @@ export function MapViewerModal({
                                 aria-label={entry.taskName}
                               >
                                 {entry.points.map((point, pointIndex) => {
-                                  const hidden = hiddenQuestMarkerIds.has(point.id);
+                                  const isCompleted =
+                                    !point.custom
+                                    && Boolean(point.objectiveId)
+                                    && (completedObjectives[entry.taskId] ?? []).includes(
+                                      point.objectiveId!,
+                                    );
+                                  const hidden =
+                                    point.custom && hiddenQuestMarkerIds.has(point.id);
+                                  const canCompleteObjective =
+                                    !point.custom
+                                    && Boolean(point.objectiveId)
+                                    && Boolean(onToggleObjective);
                                   const pointLabel = point.custom
                                     ? t.mapMarkerManual
                                     : (point.description || t.routesPointLabel(pointIndex + 1));
@@ -1368,6 +1405,7 @@ export function MapViewerModal({
                                         'map-modal-legend-point-toggle',
                                         highlightedMarkerId === point.id ? 'is-highlighted' : '',
                                         hidden ? 'is-hidden-marker' : '',
+                                        isCompleted ? 'is-completed' : '',
                                       ].filter(Boolean).join(' ')}
                                       title={pointLabel}
                                       onMouseEnter={() => {
@@ -1381,8 +1419,14 @@ export function MapViewerModal({
                                     >
                                       <input
                                         type="checkbox"
-                                        checked={hidden}
+                                        checked={isCompleted || hidden}
                                         onChange={() => {
+                                          if (canCompleteObjective) {
+                                            onToggleObjective?.(entry.taskId, point.objectiveId!);
+                                            setHighlightedMarkerId(null);
+                                            setMapTooltip(null);
+                                            return;
+                                          }
                                           persistHiddenQuestMarkers((prev) => {
                                             const next = new Set(prev);
                                             if (next.has(point.id)) next.delete(point.id);

@@ -23,6 +23,12 @@ export interface TaskRequirement {
   task: { id: string; name: string };
 }
 
+export interface TaskPoolRequirement {
+  value: number;
+  compareMethod: string;
+  quests: string[];
+}
+
 export interface TraderRequirement {
   requirementType: string;
   compareMethod: string;
@@ -85,6 +91,8 @@ export interface Task {
   trader: Trader;
   map: GameMap | null;
   taskRequirements: TaskRequirement[];
+  /** Grupos de requisitos alternativos (questPool de la API: N de entre estas misiones). */
+  questPoolRequirements?: TaskPoolRequirement[];
   traderRequirements: TraderRequirement[];
   objectives: TaskObjective[];
   finishRewards: TaskRewards | null;

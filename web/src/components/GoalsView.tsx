@@ -8,7 +8,7 @@ import {
   type CSSProperties,
   type PointerEvent as ReactPointerEvent,
 } from 'react';
-import { GOAL_DEFINITIONS, GOAL_BY_ID, type GoalDefinition } from '../data/goals';
+import { GOAL_BY_ID, type GoalDefinition } from '../data/goals';
 import type { Lang, Translations } from '../i18n/translations';
 import type { GameMode, Task, TaskProgressState } from '../types';
 import {
@@ -47,6 +47,8 @@ const GOAL_GRAPH_MAX_ZOOM = 2.4;
 const GOAL_GRAPH_ZOOM_STEP = 1.18;
 const GOAL_GRAPH_PADDING = 9;
 const REWARD_FILTERS: RelevantRewardFilter[] = ['all', 'case', 'secure'];
+/** Objetivos especiales que se listan dentro de la categoría "Deep Goals". */
+const DEEP_REWARD_GOAL_IDS = ['lightkeeper-access'];
 
 function GoalGraph({
   goalId,
@@ -279,11 +281,13 @@ function GoalGraph({
             return (
               <path
                 key={`${edge.from}-${edge.to}`}
+                className={`goal-graph-edge${edge.kind === 'pool' ? ' goal-graph-edge--pool' : ''}`}
                 d={path}
                 fill="none"
                 stroke="var(--goal-color)"
-                strokeWidth={2}
-                opacity={0.7}
+                strokeWidth={edge.kind === 'pool' ? 1.5 : 2}
+                strokeDasharray={edge.kind === 'pool' ? '5 5' : undefined}
+                opacity={edge.kind === 'pool' ? 0.45 : 0.7}
                 strokeLinejoin="round"
                 strokeLinecap="round"
               />
@@ -442,7 +446,6 @@ export function GoalsView({
 }: GoalsViewProps) {
   const [rewardFilter, setRewardFilter] = useState<RelevantRewardFilter>('all');
   const [rewardQuery, setRewardQuery] = useState('');
-  const [deepGoalsOpen, setDeepGoalsOpen] = useState(true);
   const [rewardsOpen, setRewardsOpen] = useState(true);
   const [selectedNode, setSelectedNode] = useState<{ goalId: string; taskId: string } | null>(
     null,
@@ -456,6 +459,26 @@ export function GoalsView({
     () => getRelevantRewardTasks(tasks, rewardFilter, rewardQuery),
     [tasks, rewardFilter, rewardQuery],
   );
+  const deepGoalResults = useMemo(() => {
+    if (rewardFilter !== 'all' && rewardFilter !== 'secure') return [];
+    const q = rewardQuery.trim().toLowerCase();
+    return DEEP_REWARD_GOAL_IDS
+      .map((id) => GOAL_BY_ID.get(id))
+      .filter((goal): goal is GoalDefinition => Boolean(goal))
+      .filter((goal) => {
+        if (!q) return true;
+        return [
+          goal.title.es,
+          goal.title.en,
+          goal.description.es,
+          goal.description.en,
+        ]
+          .join(' ')
+          .toLowerCase()
+          .includes(q);
+      });
+  }, [rewardFilter, rewardQuery]);
+  const rewardResultCount = rewardResults.length + deepGoalResults.length;
 
   const buildGoalDefinition = useCallback((id: string): GoalDefinition => {
     const staticGoal = GOAL_BY_ID.get(id);
@@ -577,66 +600,6 @@ export function GoalsView({
       <div className="goals-layout">
         <aside className="goals-sidebar">
           <section
-            className={`goal-accordion goal-accordion--deep${deepGoalsOpen ? ' is-open' : ''}`}
-            aria-label={t.goalsDeepGoalsTitle}
-          >
-            <button
-              type="button"
-              className="goal-accordion-head"
-              aria-expanded={deepGoalsOpen}
-              onClick={() => setDeepGoalsOpen((open) => !open)}
-            >
-              <span className="goal-accordion-title">{t.goalsDeepGoalsTitle}</span>
-              <span className="goal-accordion-meta">{GOAL_DEFINITIONS.length}</span>
-              <span className="goal-accordion-chevron" aria-hidden>▾</span>
-            </button>
-            {deepGoalsOpen && (
-              <div className="goal-accordion-body goals-catalog" role="region" aria-label={t.goalsDeepGoalsTitle}>
-                {GOAL_DEFINITIONS.map((goal) => {
-                  const pinned = goalIds.includes(goal.id);
-                  const isActive = activeGoalId === goal.id;
-                  const taskCount = resolveGoalTaskIds(goal.id, tasks, prereqMode).size;
-                  return (
-                    <div
-                      key={goal.id}
-                      className={`goal-card${pinned ? ' is-selected' : ''}${isActive ? ' is-active' : ''}`}
-                    >
-                      <div className="goal-card-top">
-                        <button
-                          type="button"
-                          className="goal-card-title-btn"
-                          title={t.goalsViewRequirementTree}
-                          onClick={() => setActiveGoalId(goal.id)}
-                        >
-                          <strong>{goal.title[lang]}</strong>
-                        </button>
-                        <button
-                          type="button"
-                          className="goal-reward-add-btn"
-                          aria-pressed={pinned}
-                          aria-label={`${pinned ? t.goalsRewardSelected : t.goalsRewardAdd}: ${goal.title[lang]}`}
-                          onClick={() => onToggleGoal(goal.id)}
-                        >
-                          {pinned ? t.goalsRewardSelected : t.goalsRewardAdd}
-                        </button>
-                      </div>
-                      <button
-                        type="button"
-                        className="goal-card-body-btn"
-                        title={t.goalsViewRequirementTree}
-                        onClick={() => setActiveGoalId(goal.id)}
-                      >
-                        <span className="goal-card-desc">{goal.description[lang]}</span>
-                        <span className="goal-card-count">{t.goalsTasksCount(taskCount)}</span>
-                      </button>
-                    </div>
-                  );
-                })}
-              </div>
-            )}
-          </section>
-
-          <section
             className={`goal-accordion goal-accordion--grow goals-reward-finder${rewardsOpen ? ' is-open' : ''}`}
             aria-label={t.goalsRewardFilterTitle}
           >
@@ -647,7 +610,7 @@ export function GoalsView({
               onClick={() => setRewardsOpen((open) => !open)}
             >
               <span className="goal-accordion-title">{t.goalsRewardFilterTitle}</span>
-              <span className="goal-accordion-meta">{rewardResults.length}</span>
+              <span className="goal-accordion-meta">{rewardResultCount}</span>
               <span className="goal-accordion-chevron" aria-hidden>▾</span>
             </button>
             {rewardsOpen && (
@@ -692,10 +655,53 @@ export function GoalsView({
                   )}
                 </div>
                 <div className="goals-reward-results">
-                  {rewardResults.length === 0 ? (
+                  {rewardResultCount === 0 ? (
                     <p className="goals-empty">{t.goalsRewardNoResults}</p>
                   ) : (
-                    rewardResults.map(({ task, matches }) => {
+                    <>
+                    {deepGoalResults.map((goal) => {
+                      const pinned = goalIds.includes(goal.id);
+                      const isActive = activeGoalId === goal.id;
+                      const taskCount = resolveGoalTaskIds(goal.id, tasks, prereqMode).size;
+                      return (
+                        <div
+                          key={goal.id}
+                          className={`goal-reward-card goal-reward-card--deep${pinned ? ' is-selected' : ''}${isActive ? ' is-active' : ''}`}
+                        >
+                          <div className="goal-reward-card-top">
+                            <button
+                              type="button"
+                              className="goal-reward-card-title-btn"
+                              title={t.goalsViewRequirementTree}
+                              onClick={() => setActiveGoalId(goal.id)}
+                            >
+                              <strong className="goal-reward-card-name">{goal.title[lang]}</strong>
+                            </button>
+                            <button
+                              type="button"
+                              className="goal-reward-add-btn"
+                              aria-pressed={pinned}
+                              aria-label={`${pinned ? t.goalsRewardSelected : t.goalsRewardAdd}: ${goal.title[lang]}`}
+                              onClick={() => onToggleGoal(goal.id)}
+                            >
+                              {pinned ? t.goalsRewardSelected : t.goalsRewardAdd}
+                            </button>
+                          </div>
+                          <button
+                            type="button"
+                            className="goal-reward-card-toggle"
+                            title={t.goalsViewRequirementTree}
+                            onClick={() => setActiveGoalId(goal.id)}
+                          >
+                            <span className="goal-reward-card-meta">
+                              {t.goalsTasksCount(taskCount)}
+                            </span>
+                            <span className="goal-reward-card-desc">{goal.description[lang]}</span>
+                          </button>
+                        </div>
+                      );
+                    })}
+                    {rewardResults.map(({ task, matches }) => {
                       const goalId = `task:${task.id}`;
                       const pinned = goalIds.includes(goalId);
                       const isActive = activeGoalId === goalId;
@@ -746,7 +752,8 @@ export function GoalsView({
                           </button>
                         </div>
                       );
-                    })
+                    })}
+                    </>
                   )}
                 </div>
               </div>

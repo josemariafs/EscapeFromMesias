@@ -87,13 +87,18 @@ export function TaskCard({
 
       <h3 className="task-name">{task.name}</h3>
 
-      {dependentTasks.length > 0 && (
-        <TaskPrereqBadge
-          dependentTasks={dependentTasks}
-          taskStates={taskStates}
-          t={t}
-          locale={locale}
-        />
+      {(dependentTasks.length > 0 || goalHighlighted) && (
+        <div className="task-card-badges">
+          {dependentTasks.length > 0 && (
+            <TaskPrereqBadge
+              dependentTasks={dependentTasks}
+              taskStates={taskStates}
+              t={t}
+              locale={locale}
+            />
+          )}
+          {goalHighlighted && <span className="task-goal-badge">{t.goalBadge}</span>}
+        </div>
       )}
 
       <div className="task-meta">

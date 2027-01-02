@@ -978,6 +978,7 @@ export default function App() {
               onStart={guardedStartTask}
               onComplete={guardedCompleteTask}
               onReset={guardedResetTask}
+              onToggleObjective={toggleObjective}
               onSetCustomMapMarker={setCustomMapMarker}
               onClearCustomMapMarker={clearCustomMapMarker}
               onAddRoutePoint={(mapKey, left, top) => {

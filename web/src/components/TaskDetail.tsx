@@ -76,7 +76,10 @@ export function TaskDetail({
 
   const keys = getRequiredKeys(task);
   const doneObjectives = getCompletedObjectiveSet(completedObjectives, task.id);
-  const canTrackObjectives = !readOnly && !isLogsMode && (state === 'started' || state === 'completed');
+  // Los objetivos se pueden marcar manualmente también en modo Logs:
+  // el estado de la misión lo marcan los logs, pero las subtareas son progreso manual.
+  const canTrackObjectives =
+    !readOnly && (state === 'started' || state === 'completed');
   const loyaltyLevel = getRequiredLoyaltyLevel(task);
 
   return (
@@ -362,6 +365,7 @@ export function TaskDetail({
           onClose={() => setOpenMapKey(null)}
           onSetCustomMapMarker={() => undefined}
           onClearCustomMapMarker={() => undefined}
+          onToggleObjective={canTrackObjectives ? onToggleObjective : undefined}
         />
       )}
     </aside>

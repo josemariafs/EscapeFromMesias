@@ -50,10 +50,13 @@ function getPrerequisiteIds(task: Task, mode: PrerequisiteOverlayMode): string[]
     // dependencias reales para llegar a la misión, así que se incluyen siempre.
     ids.add(req.task.id);
   }
-  if (ids.size === 0) {
-    // La API actual mueve muchos requisitos a `otherRequirements`
-    // (globalVariable / dialogue) y deja `taskRequirements` vacío. Para esos
-    // casos se usa el snapshot offline con el grafo de requisitos completo.
+  for (const pool of task.questPoolRequirements ?? []) {
+    for (const questId of pool.quests) {
+      if (questId) ids.add(questId);
+    }
+  }
+  if (ids.size === 0 && task.questPoolRequirements === undefined) {
+    // Datos antiguos/snapshot sin `otherRequirements`: usar el grafo offline.
     for (const prerequisiteId of PREREQUISITE_FALLBACK[mode]?.[task.id] ?? []) {
       ids.add(prerequisiteId);
     }
@@ -186,6 +189,8 @@ export interface GoalGraphNode {
 export interface GoalGraphEdge {
   from: string;
   to: string;
+  /** `pool` = requisito alternativo (basta completar N del grupo). */
+  kind: 'required' | 'pool';
   points: { x: number; y: number }[];
 }
 
@@ -199,31 +204,64 @@ export interface GoalGraphLayout {
 const GOAL_NODE_WIDTH = 188;
 const GOAL_NODE_HEIGHT = 60;
 
+interface GoalGraphEdgeInput {
+  from: string;
+  to: string;
+  kind: 'required' | 'pool';
+}
+
 function getGoalGraphEdges(
   goal: GoalDefinition,
   tasks: Task[],
   nodeIds: Set<string>,
   mode: PrerequisiteOverlayMode,
-): Array<[string, string]> {
-  const staticGraph = getStaticGoalGraph(goal);
-  if (staticGraph) {
-    const fromStatic = staticGraph.edges.filter(
-      ([from, to]) => nodeIds.has(from) && nodeIds.has(to),
-    );
-    if (fromStatic.length > 0) return fromStatic;
-  }
+): GoalGraphEdgeInput[] {
   const tasksById = new Map(tasks.map((task) => [task.id, task]));
-  const edges: Array<[string, string]> = [];
+  const edgeMap = new Map<string, GoalGraphEdgeInput>();
+  const addEdge = (from: string, to: string, kind: 'required' | 'pool') => {
+    if (from === to || !nodeIds.has(from) || !nodeIds.has(to)) return;
+    const key = `${from}->${to}`;
+    const existing = edgeMap.get(key);
+    if (existing) {
+      if (kind === 'required') existing.kind = 'required';
+      return;
+    }
+    edgeMap.set(key, { from, to, kind });
+  };
+
   for (const id of nodeIds) {
     const task = tasksById.get(id);
     if (!task) continue;
-    for (const prerequisiteId of getPrerequisiteIds(task, mode)) {
-      if (nodeIds.has(prerequisiteId)) {
-        edges.push([id, prerequisiteId]);
+    for (const req of task.taskRequirements ?? []) {
+      if (req.task?.id) addEdge(id, req.task.id, 'required');
+    }
+    if (task.questPoolRequirements !== undefined) {
+      for (const pool of task.questPoolRequirements) {
+        for (const questId of pool.quests) {
+          addEdge(id, questId, 'pool');
+        }
+      }
+    } else if ((task.taskRequirements?.length ?? 0) === 0) {
+      // Datos antiguos/snapshot sin `otherRequirements`: usar el grafo offline.
+      for (const prerequisiteId of PREREQUISITE_FALLBACK[mode]?.[task.id] ?? []) {
+        addEdge(id, prerequisiteId, 'required');
       }
     }
   }
-  return edges;
+
+  const staticGraph = getStaticGoalGraph(goal);
+  if (staticGraph) {
+    const hasDynamicEdges = edgeMap.size > 0;
+    for (const [from, to] of staticGraph.edges) {
+      if (!nodeIds.has(from) || !nodeIds.has(to)) continue;
+      // Solo usar aristas estáticas para nodos que no existen en los datos vivos
+      // (tareas de fallback), o si no hubo ninguna arista dinámica.
+      if (hasDynamicEdges && tasksById.has(from) && tasksById.has(to)) continue;
+      addEdge(from, to, 'required');
+    }
+  }
+
+  return [...edgeMap.values()];
 }
 
 export function layoutGoalGraph(
@@ -249,8 +287,8 @@ export function layoutGoalGraph(
   for (const id of nodeIds) {
     g.setNode(id, { width: GOAL_NODE_WIDTH, height: GOAL_NODE_HEIGHT });
   }
-  for (const [from, to] of edges) {
-    g.setEdge(from, to);
+  for (const edge of edges) {
+    g.setEdge(edge.from, edge.to);
   }
   dagre.layout(g);
 
@@ -276,11 +314,12 @@ export function layoutGoalGraph(
     x: node.x - minX + padX,
   }));
   const shiftedEdges: GoalGraphEdge[] = edges
-    .map(([from, to]) => {
-      const edgeData = g.edge(from, to);
+    .map((edge) => {
+      const edgeData = g.edge(edge.from, edge.to);
       return {
-        from,
-        to,
+        from: edge.from,
+        to: edge.to,
+        kind: edge.kind,
         points: (edgeData?.points ?? []).map((point: { x: number; y: number }) => ({
           x: point.x - minX + padX,
           y: point.y,

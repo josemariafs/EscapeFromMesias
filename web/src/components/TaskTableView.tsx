@@ -345,13 +345,18 @@ function TaskTableRow({
             </span>
           )}
         </span>
-        {dependentTasks.length > 0 && (
-          <TaskPrereqBadge
-            dependentTasks={dependentTasks}
-            taskStates={taskStates}
-            t={t}
-            locale={locale}
-          />
+        {(dependentTasks.length > 0 || goalHighlighted) && (
+          <div className="task-table-badges">
+            {dependentTasks.length > 0 && (
+              <TaskPrereqBadge
+                dependentTasks={dependentTasks}
+                taskStates={taskStates}
+                t={t}
+                locale={locale}
+              />
+            )}
+            {goalHighlighted && <span className="task-goal-badge">{t.goalBadge}</span>}
+          </div>
         )}
       </td>
       {showMapColumn && <td>{task.map ? getMapGroupLabel(task.map) : t.anyMap}</td>}

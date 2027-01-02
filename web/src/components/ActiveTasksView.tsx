@@ -47,6 +47,7 @@ interface ActiveTasksViewProps {
   onStart: (id: string) => void;
   onComplete: (id: string) => void;
   onReset: (id: string) => void;
+  onToggleObjective?: (taskId: string, objectiveId: string) => void;
   onSetCustomMapMarker: (mapKey: string, taskId: string, pin: CustomMapMarkerPin) => void;
   onClearCustomMapMarker: (mapKey: string, taskId: string) => void;
   onAddRoutePoint?: (mapKey: string, left: number, top: number) => void;
@@ -90,6 +91,7 @@ export function ActiveTasksView({
   onStart,
   onComplete,
   onReset,
+  onToggleObjective,
   onSetCustomMapMarker,
   onClearCustomMapMarker,
   onAddRoutePoint,
@@ -132,7 +134,12 @@ export function ActiveTasksView({
   const openMapViewer = (normalizedName: string, name: string, mapTasks: Task[]) => {
     const svgUrl = getMapSvgUrl(normalizedName);
     if (svgUrl) {
-      setOpenMap({ normalizedName, name, tasks: mapTasks });
+      // Incluir también misiones ya completadas en este mapa para que la leyenda
+      // muestre sus objetivos con check y permita desmarcarlos.
+      const mapGroup = groupTasksByMap(listedTasks, t.anyMap).find(
+        (group) => group.map.normalizedName === normalizedName,
+      );
+      setOpenMap({ normalizedName, name, tasks: mapGroup?.tasks ?? mapTasks });
       return;
     }
     window.open(getTarkovDevMapUrl(normalizedName), '_blank', 'noopener,noreferrer');
@@ -175,6 +182,7 @@ export function ActiveTasksView({
           onClose={() => setOpenMap(null)}
           onSetCustomMapMarker={onSetCustomMapMarker}
           onClearCustomMapMarker={onClearCustomMapMarker}
+          onToggleObjective={onToggleObjective}
           onAddRoutePoint={
             onAddRoutePoint
               ? (left, top) => onAddRoutePoint(openMap.normalizedName, left, top)

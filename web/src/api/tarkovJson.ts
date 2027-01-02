@@ -47,6 +47,13 @@ interface JsonTaskRequirement {
   status: string[];
 }
 
+interface JsonOtherRequirement {
+  type: string;
+  value?: number;
+  compareMethod?: string;
+  quests?: string[];
+}
+
 interface JsonTraderRequirement {
   requirementType: string;
   compareMethod: string;
@@ -106,6 +113,7 @@ interface JsonTask {
   trader: string;
   map?: string | null;
   taskRequirements?: JsonTaskRequirement[];
+  otherRequirements?: JsonOtherRequirement[];
   traderRequirements?: JsonTraderRequirement[];
   objectives?: JsonObjective[];
   finishRewards?: {
@@ -402,6 +410,13 @@ function mapTask(
         name: taskNameById.get(req.task) ?? req.task,
       },
     })),
+    questPoolRequirements: (raw.otherRequirements ?? [])
+      .filter((req) => req.type === 'questPool' && Array.isArray(req.quests) && req.quests.length > 0)
+      .map((req) => ({
+        value: typeof req.value === 'number' ? req.value : 1,
+        compareMethod: req.compareMethod ?? '>=',
+        quests: (req.quests ?? []).filter((id): id is string => typeof id === 'string'),
+      })),
     traderRequirements: (raw.traderRequirements ?? []).map((req) => ({
       requirementType: req.requirementType,
       compareMethod: req.compareMethod,
